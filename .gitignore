@@ -3,6 +3,8 @@ target/
 /roms
 /roms/
 /sd/
+# The simulator and its saves.
+/app/
 *.bin
 *.rom
 *.guest

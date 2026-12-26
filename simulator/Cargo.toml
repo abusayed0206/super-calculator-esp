@@ -1,0 +1,11 @@
+[package]
+name = "simulator"
+version = "0.1.0"
+edition = "2021"
+description = "The handheld in a Windows window, with the mouse as the finger"
+
+[dependencies]
+calc-core = { path = "../calc-core" }
+checks = { path = "../checks" }
+minifb = { version = "0.29.1", default-features = false }
+ui = { path = "../ui" }

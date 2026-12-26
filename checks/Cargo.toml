@@ -8,3 +8,6 @@ description = "PC tests of the handheld with real ROMs, and the converter for sk
 calc-core = { path = "../calc-core" }
 ui = { path = "../ui" }
 image = { version = "0.25", default-features = false, features = ["png"] }
+
+[dev-dependencies]
+cap = "0.1.2"

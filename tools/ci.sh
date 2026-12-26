@@ -54,5 +54,9 @@ gh run view "$run" --log > "$out/log.txt" || true
 if gh run download "$run" -n screens -D "$work/screens" 2>/dev/null; then
   openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -in "$work/screens/screens.enc" | tar xz -C "$out"
 fi
+if gh run download "$run" -n simulator -D "$work/app" 2>/dev/null; then
+  mkdir -p app
+  cp "$work/app/simulator.exe" app/ || echo "Close the simulator, then copy it again"
+fi
 # Keep the run when the log is missing, or the result would be lost.
 [ -s "$out/log.txt" ] && gh run delete "$run"

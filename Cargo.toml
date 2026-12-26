@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["calc-core", "ui", "checks", "crates/*"]
+members = ["calc-core", "ui", "checks", "simulator", "crates/*"]
 # Programs for bare RISC-V processors.
 exclude = ["firmware", "speed"]
 
