@@ -1,6 +1,6 @@
 # Build the handheld
 
-**Buy one thing, connect one cable, double-click one file.** No memory card, no soldering, no case.
+**Buy one thing, connect one cable, double-click one file.** No SD card, no soldering, no case.
 
 > [!WARNING]
 > The software runs in Espressif's emulator, but nobody has run it on a real board yet. Try
@@ -41,8 +41,8 @@ contents names none.
 | Processor | ESP32-P4NRW32X: revision 3, two RISC-V cores, up to 400 MHz |
 | Memory | 32 MB PSRAM and 32 MB flash |
 | Power | Battery, charger, on/off switch and a light for power and charging |
-| Ports | Two USB-C, memory card slot, 40-pin socket on the back |
-| Not used by this software | ESP32-C6 for Wi-Fi 6 and Bluetooth, camera, two microphones, speaker, card slot |
+| Ports | Two USB-C, microSD slot (leave it empty), 40-pin socket on the back |
+| Not used by this software | ESP32-C6 for Wi-Fi 6 and Bluetooth, camera, two microphones, speaker, microSD slot |
 
 Waveshare does not say how large the battery is, or whether it is already built in. If it comes separately,
 see [Connect the battery](#connect-the-battery).
@@ -62,7 +62,8 @@ see [Connect the battery](#connect-the-battery).
 `pack.exe` finds your ROMs like the simulator: in `SUPERCALC_ROMS`, or in a `roms` or `super-calculator/roms`
 folder next to or above it. `handheld.bin` **contains your ROMs, so never publish it**.
 
-All 19 calculators need 5.8 MB, so they fit into the flash memory of the board together with their saves.
+**No SD card is needed.** All 19 calculators take 5.8 MB of the 32 MB flash memory on the board, and their saves
+are kept there too. The software does not read a card if you insert one.
 
 ## 3. Install
 

@@ -7,7 +7,7 @@
 **Nineteen classic and modern calculators in one handheld with a 7 inch touchscreen.**
 
 [![Licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-blue)](LICENSE)
-[![Chip: ESP32-P4](https://img.shields.io/badge/chip-ESP32--P4_rev_3-e7352c)](docs/build.md#the-right-board)
+[![Chip: ESP32-P4](https://img.shields.io/badge/chip-ESP32--P4_rev_3-e7352c)](docs/build.md#what-you-get)
 [![Rust: no_std](https://img.shields.io/badge/Rust-no__std-b7410e)](firmware)
 
 **[Website: super-calculator.sayed.app](https://super-calculator.sayed.app)** · [Desktop and browser version](https://github.com/abusayed0206/super-calculator-lite)
@@ -27,7 +27,7 @@ software: the same menus, the same answers and the same quirks.
 - **Touch the real keypad.** Every calculator fills the 720 x 1280 screen with its own keys.
 - **It remembers.** Each calculator saves itself five seconds after the last key, so you can simply
   switch the power off.
-- **Nothing to plug in.** All calculators and saves are in the board's own memory, and the bar shows the
+- **No SD card.** All calculators and saves are in the board's own flash memory, and the bar shows the
   battery level.
 - **Written in Rust** without an operating system.
 
@@ -52,7 +52,7 @@ One version of each. A slash joins two names that differ only in the solar cell.
 
 ## Build one
 
-**Buy one thing, connect one cable, double-click one file.** You need no memory card, no soldering and
+**Buy one thing, connect one cable, double-click one file.** You need no SD card, no soldering and
 no case. **[The build guide](docs/build.md)** has every step.
 
 1. Buy the **[Waveshare ESP32-P4-WIFI6-Touch-LCD-7](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7-8-10.1.htm?sku=30738)**
@@ -98,7 +98,7 @@ deleted afterwards. It needs `gh`, `cloudflared`, `openssl` and Python. This com
 | [Results](docs/results.md) | What was tested, speed and known gaps |
 | [Can the board be simulated?](docs/simulation.md) | What the emulated board can and cannot show |
 | [Which calculators to keep](docs/research/which-calculators-to-keep.md) | Why these 19 |
-| [Developer guide](docs/guide.md) | The original plan |
+| [Developer guide](docs/guide.md) | The original plan, from when the handheld still needed an SD card |
 
 ## What is in this repository
 
