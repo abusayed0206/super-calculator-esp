@@ -1,6 +1,8 @@
 use super::*;
 use crate::cpu::{add, sub, Bus, Control};
 use std::path::PathBuf;
+#[allow(unused_imports)]
+use std::prelude::v1::*;
 
 /// A flat memory for instruction tests.
 struct Flat(Vec<u8>);

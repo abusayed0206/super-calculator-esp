@@ -1,4 +1,6 @@
 use super::*;
+#[allow(unused_imports)]
+use std::prelude::v1::*;
 
 fn machine(id: &str) -> Machine {
     let path = format!("{}/../../roms/{id}/guest.bin", env!("CARGO_MANIFEST_DIR"));

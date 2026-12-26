@@ -21,6 +21,26 @@ pub struct Skin {
     pub px: Vec<u16>,
 }
 
+impl Skin {
+    /// The file on the memory card: width, height and pixels, all as little-endian `u16`.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let size = [self.w as u16, self.h as u16];
+        let numbers = size.iter().chain(&self.px);
+        numbers.flat_map(|n| n.to_le_bytes()).collect()
+    }
+
+    pub fn from_bytes(file: &[u8]) -> Option<Self> {
+        let (numbers, rest) = file.as_chunks::<2>();
+        let [w, h, px @ ..] = numbers else {
+            return None;
+        };
+        let (w, h) = (u16::from_le_bytes(*w), u16::from_le_bytes(*h));
+        let (w, h) = (usize::from(w), usize::from(h));
+        let px: Vec<u16> = px.iter().map(|n| u16::from_le_bytes(*n)).collect();
+        (rest.is_empty() && px.len() == w * h).then_some(Self { w, h, px })
+    }
+}
+
 pub struct Canvas<'a> {
     /// `WIDTH` * `HEIGHT` pixels.
     pub px: &'a mut [u16],
@@ -150,7 +170,7 @@ impl<'b> Canvas<'b> {
             for x in r.x.max(0)..(r.x + r.w).min(WIDTH as i32) {
                 let px = &mut self.px[y as usize * WIDTH + x as usize];
                 // Half way to white, on all three colors at once.
-                *px = (*px >> 1 & 0x7bef) + 0x7bef;
+                *px = ((*px >> 1) & 0x7bef) + 0x7bef;
             }
         }
     }

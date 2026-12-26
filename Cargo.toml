@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
 members = ["calc-core", "ui", "checks", "crates/*"]
-# A program for a bare RISC-V processor.
-exclude = ["speed"]
+# Programs for bare RISC-V processors.
+exclude = ["firmware", "speed"]
 
 # Emulated calculators run millions of instructions per second.
 [profile.dev]

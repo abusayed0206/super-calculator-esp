@@ -71,6 +71,8 @@ state::state!(Flash {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[allow(unused_imports)]
+    use std::prelude::v1::*;
 
     #[test]
     fn programs_and_erases_through_unlock_sequences() {

@@ -306,6 +306,8 @@ pub const KEYS: &[Key] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[allow(unused_imports)]
+    use std::prelude::v1::*;
 
     fn by_label(label: &str) -> &Key {
         KEYS.iter().find(|k| k.label == label).expect(label)

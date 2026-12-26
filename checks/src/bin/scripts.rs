@@ -30,7 +30,7 @@ fn script(model: &Model) -> String {
     let keys = model.keys();
     let millis = |seconds: f64| (seconds * 1000.) as u32;
     let mut out = format!("{}\nrun {}\n", model.id, millis(kind.boot_time()));
-    let mut press = |out: &mut String, tokens: &str, pause: f64| {
+    let press = |out: &mut String, tokens: &str, pause: f64| {
         for token in tokens.split_whitespace() {
             let find = |label: &&str| keys.iter().rev().find(|k| k.label == *label);
             let key = Kind::labels(token).iter().find_map(find);

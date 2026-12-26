@@ -1,4 +1,6 @@
 use super::*;
+#[allow(unused_imports)]
+use std::prelude::v1::*;
 
 struct Ram(Vec<u8>);
 

@@ -114,15 +114,17 @@ impl<S: Storage> Shell<S> {
         }
     }
 
-    /// Takes the finger position, or `None` while nothing touches the screen.
-    pub fn touch(&mut self, at: Option<(i32, i32)>, canvas: &mut Canvas) {
+    /// Takes the finger position, or `None` while nothing touches the screen. Returns whether
+    /// it drew something.
+    pub fn touch(&mut self, at: Option<(i32, i32)>, canvas: &mut Canvas) -> bool {
+        let changed = at.is_some() != self.touching;
         let began = at.is_some() && !self.touching;
         self.touching = at.is_some();
         if let Some(open) = &mut self.open {
             let result = match (at, open.held) {
                 (Some((_, y)), _) if began && y < BAR as i32 => {
                     self.close();
-                    return;
+                    return changed;
                 }
                 (Some((x, y)), _) if began => match open.layout.hit(x, y) {
                     Some(index) => {
@@ -151,15 +153,19 @@ impl<S: Storage> Shell<S> {
                 self.stop_on(result);
             }
         }
+        changed
     }
 
-    /// Runs the open calculator for this long, then draws what changed.
-    pub fn tick(&mut self, micros: u32, canvas: &mut Canvas) {
+    /// Runs the open calculator for this long, then draws what changed. Returns
+    /// whether it drew something.
+    pub fn tick(&mut self, micros: u32, canvas: &mut Canvas) -> bool {
+        let mut drew = self.stale;
         if let Some(open) = &mut self.open {
             let result = open.calculator.run(micros);
             self.stop_on(result);
         }
         if core::mem::take(&mut self.stale) {
+            drew = true;
             self.redraw(canvas);
         }
         if let Some(open) = &mut self.open {
@@ -167,8 +173,10 @@ impl<S: Storage> Shell<S> {
             if picture != open.shown {
                 canvas.picture(&open.layout, &picture);
                 open.shown = picture;
+                drew = true;
             }
         }
+        drew
     }
 
     fn stop_on(&mut self, result: Result<(), String>) {

@@ -1486,6 +1486,8 @@ state::state!(Machine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[allow(unused_imports)]
+    use std::prelude::v1::*;
     use std::{collections::HashMap, fs, path::PathBuf};
 
     const KEY_WAIT_LIMIT: usize = 20_000_000;
