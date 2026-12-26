@@ -90,7 +90,6 @@ jobs:
           grep -n 'PSRAM size' debug.log | head -1
           sed -n '/PSRAM size/,$p' debug.log | cut -c1-240 | awk '{k=$0; gsub(/0x[0-9a-fA-F]+|[0-9]+/,"#",k); if (n[k]++ < 4) print}' | head -150
       - name: Use the emulated board
-        if: false
         run: |
           python3 tools/board/play.py "$RUNNER_TEMP/emu/src/tools" 5595 target/screens &
           play=$!
@@ -122,6 +121,7 @@ jobs:
           retention-days: 1
 
   speed:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

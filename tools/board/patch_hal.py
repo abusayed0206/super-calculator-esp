@@ -40,3 +40,11 @@ change("ipc/riscv.rs", ("""    if core == Cpu::current() {
     };
     crate::interrupt::map_raw(core, source, CLINT_INTERRUPT as u32);
 """))
+# The emulator does not tell which peripheral raised an interrupt: the status registers read zero.
+# Every handler bound to the raised line then runs. Each one checks its own peripheral.
+change("mod.rs", ("""    fn interrupt_status_word(cpu: Cpu, word: usize) -> u32 {
+""", """    fn interrupt_status_word(cpu: Cpu, word: usize) -> u32 {
+        if word < 32 {
+            return u32::MAX;
+        }
+"""))
