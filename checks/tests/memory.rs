@@ -60,13 +60,9 @@ fn opening_all_100_times_fits_in_memory() {
         }
         shell.close();
         assert_eq!(shell.message(), "");
-        *used = MEMORY.allocated();
+        // Saves are on the card. They grow while a calculator still fills its memory.
+        *used = MEMORY.allocated() - shell.storage.saves.values().map(Vec::len).sum::<usize>();
     }
     // Later rounds must not keep more than the early ones.
-    assert!(
-        after[99] <= after[9] + (64 << 10),
-        "{} to {}",
-        after[9],
-        after[99]
-    );
+    assert!(after[99] <= after[9], "{} to {}", after[9], after[99]);
 }

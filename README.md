@@ -8,6 +8,7 @@ for the Waveshare ESP32-P4-WIFI6-Touch-LCD-7: 19 calculators on a 720 x 1280 tou
 | `calc-core/` | One interface over all emulators, the model list and the save format |
 | `ui/` | Menu, skins, display and touch. The firmware and the PC tests share it |
 | `checks/` | PC tests with real ROMs, and the conversion of skins |
+| `simulator/` | The handheld in a Windows window, with the mouse as the finger |
 | `firmware/` | The program for the board. It builds, but has never run on one |
 | `speed/` | Counts instructions on an emulated RISC-V processor |
 | `crates/` | Emulators, ported to `no_std` |
@@ -34,10 +35,21 @@ tools/ci.sh
 
 builds and tests the pushed commit on GitHub: the firmware, the 19 calculators and their speed. The
 ROMs go there encrypted through a temporary Cloudflare tunnel, and the run is deleted afterwards.
-The log and pictures of the device screen come back to `target/ci`. It needs `gh`, `cloudflared`,
+The log and pictures of the device screen come back to `target/ci`, and the simulator to `app/`. It needs `gh`, `cloudflared`,
 `openssl` and Python.
 
 On a PC: `cargo test --release -p checks -- --include-ignored`
+
+## Simulator
+
+`app/simulator.exe` runs the menu, drawing, touch and calculators of the firmware. It finds the
+ROMs in `SUPERCALC_ROMS`, or in a `roms` or `super-calculator/roms` folder next to or above it.
+
+- Click to touch. Drag the edge of the window to change its size.
+- "< Menu" and closing the window both save. Saves are in `app/saves`; delete a calculator's folder
+  there to reset it.
+- A crash is written to `app/errors.txt`.
+- A PC is much faster than the board, so this says nothing about speed.
 
 ## On the board
 
