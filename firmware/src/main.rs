@@ -1,6 +1,6 @@
 //! Super Calculator on the Waveshare ESP32-P4-WIFI6-Touch-LCD-7.
 //!
-//! Never run on a real board yet. The menu, the calculators and all drawing are the code that
+//! It runs in Espressif's emulator (docs/simulation.md), but never ran on a real board. The menu, the calculators and all drawing are the code that
 //! the PC tests run; only this crate is specific to the board.
 
 #![no_std]

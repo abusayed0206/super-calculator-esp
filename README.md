@@ -9,7 +9,8 @@ for the Waveshare ESP32-P4-WIFI6-Touch-LCD-7: 19 calculators on a 720 x 1280 tou
 | `ui/` | Menu, skins, display and touch. The firmware and the PC tests share it |
 | `checks/` | PC tests with real ROMs, and the conversion of skins |
 | `simulator/` | The handheld in a Windows window, with the mouse as the finger |
-| `firmware/` | The program for the board. It builds, but has never run on one |
+| `firmware/` | The program for the board. It runs in an emulator, but never ran on a real board |
+| `tools/board/` | The emulated board that the tests use: [what it can and cannot show](docs/simulation.md) |
 | `speed/` | Counts instructions on an emulated RISC-V processor |
 | `crates/` | Emulators, ported to `no_std` |
 | `docs/` | [Developer guide](docs/guide.md), [results](docs/results.md) and [research](docs/research/which-calculators-to-keep.md) |

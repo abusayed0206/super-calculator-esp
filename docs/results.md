@@ -1,7 +1,7 @@
 # Results
 
 See the [guide](guide.md) for the steps. All of this ran on GitHub's machines on 26 December 2026,
-at commit `310213f`. **Nothing has run on a real board yet.**
+at commit `0d95932`. **Nothing has run on a real board yet.**
 
 | Step | Result |
 |---|---|
@@ -11,7 +11,7 @@ at commit `310213f`. **Nothing has run on a real board yet.**
 | 4. Speed | 9 pass, 9 fit without a safe margin, 1 is over the limit during its start |
 | 5. PC simulator | Works. The owner has yet to use it for a day. See below |
 | 6. One command | `tools/ci.sh` |
-| Firmware | Builds. Never run |
+| Firmware | Runs in Espressif's emulator with all 19 calculators. Never run on a real chip |
 
 ## Calculator tests
 
@@ -76,6 +76,43 @@ is only known once a board runs this.
 - **fx-991ES PLUS and 300ES PLUS:** they calculate inside the key press, so a long calculation
   freezes the screen for a moment.
 - "Peak memory" leaves out the screen (1.8 MB) and the skin (up to 1.7 MB).
+
+### With memory delays
+
+The counts above ignore that memory is slow. This estimate adds it, in millions of clock ticks for
+the busiest second, out of 400 million. See [simulation.md](simulation.md) for how, and for what it
+leaves out. It has never been compared with a real board.
+
+| Calculator | Use, as built | Start, as built | Use, code in PSRAM and 512 KB cache | Start, same | Result |
+|---|---:|---:|---:|---:|---|
+| fx-300esplus-2 | 59 | 3 | 59 | 2 | fits |
+| fx-570es-991esplus-2 | 139 | 3 | 139 | 2 | fits |
+| fx-5800p | 273 | 27 | 273 | 27 | fits |
+| fx-810de-cw | 212 | 21 | 210 | 21 | fits |
+| fx-991cw | 214 | 22 | 212 | 21 | fits |
+| fx-991dex-cy251f | 321 | 19 | 320 | 17 | fits |
+| fx-991ex | 223 | 37 | 222 | 35 | fits |
+| hp-12c | 66 | 17 | 54 | 14 | fits |
+| hp-15c | 44 | 17 | 36 | 14 | fits |
+| hp-16c | 40 | 17 | 33 | 14 | fits |
+| hp-35 | 18 | 14 | 13 | 12 | fits |
+| hp-41cx | 29 | 22 | 20 | 18 | fits |
+| hp-48gx | 486 | 238 | 421 | 228 | over |
+| hp-49g | 246 | 288 | 215 | 261 | fits |
+| sinclair-scientific | 52 | 27 | 48 | 25 | fits |
+| ti-30x-prio-mathprint | 109 | 71 | 109 | 69 | fits |
+| ti-59 | 28 | 22 | 23 | 19 | fits |
+| ti-84-plus | 294 | 201 | 293 | 200 | fits |
+| ti-89-titanium | 293 | 576 | 291 | 575 | over at the start |
+
+The busy code mostly fits in the caches, so slow memory adds little for most models. The HP 48GX
+depends on it the most.
+
+## Emulated board
+
+The firmware ran for three minutes of chip time in Espressif's emulator. It opened, drew and saved
+all 19 calculators, and the fx-991EX came back with exactly the same picture. Two parts of esp-hal
+had to be changed for the emulator: see [simulation.md](simulation.md).
 
 ## Decisions that differ from the guide
 
