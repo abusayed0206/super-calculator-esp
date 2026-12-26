@@ -44,7 +44,7 @@ jobs:
           # The emulators keep their original tests, whatever their style.
           cargo clippy --locked -p calc-core -p ui -p checks --all-targets --no-deps
       - if: always()
-        run: cargo test --locked -p state -p ex-panel -p calc-core -p ui -p checks
+        run: cargo test --locked -p state -p ex-panel -p calc-core -p ui -p checks -- --nocapture
 
   firmware:
     runs-on: ubuntu-latest

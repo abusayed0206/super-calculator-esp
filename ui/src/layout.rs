@@ -95,6 +95,7 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::*;
+    extern crate std;
     use calc_core::MODELS;
 
     #[test]
@@ -133,6 +134,24 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    /// Lists the keys that are narrower than the 7 mm that the guide asks for.
+    #[test]
+    fn narrow_keys() {
+        for model in &MODELS {
+            let layout = Layout::new(model);
+            let width = |r: &Rect| if layout.turned { r.h } else { r.w };
+            let all = layout.keys.len();
+            let narrow: Vec<_> = layout.keys.iter().filter(|(_, r)| width(r) < 58).collect();
+            let least = layout.keys.iter().map(|(_, r)| width(r)).min().unwrap();
+            std::println!(
+                "narrow {}: {} of {all}, narrowest {:.1} mm",
+                model.id,
+                narrow.len(),
+                least as f32 / 8.2
+            );
         }
     }
 }
