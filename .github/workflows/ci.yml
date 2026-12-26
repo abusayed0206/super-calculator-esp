@@ -77,6 +77,18 @@ jobs:
           echo 'start=2048, type=c' | sfdisk -q card.img
           mkfs.vfat -F 32 --offset 2048 card.img $((255 * 1024)) > /dev/null
           mcopy -s -i card.img@@1M card/* ::
+      - name: Find out where it waits
+        run: |
+          sudo ln -sf "$(ls /usr/bin/llvm-symbolizer-* | head -1)" /usr/local/bin/llvm-symbolizer
+          tools=$PWD/tools/board
+          cd "$RUNNER_TEMP"
+          RUST_LOG=debug timeout 40 emu/bin/esp-emu --chip esp32p4 --firmware patched.bin --elf patched.elf \
+            --i2c-dev 0:0x45 --psram-size 32M --sd card.img --gdb 1234 --log-color never > debug.log 2>&1 &
+          sleep 25
+          timeout 60 python3 "$tools/where.py" 1234 patched.elf || true
+          wait || true
+          grep -n 'PSRAM size' debug.log | head -1
+          sed -n '/PSRAM size/,$p' debug.log | cut -c1-240 | awk '{k=$0; gsub(/0x[0-9a-fA-F]+|[0-9]+/,"#",k); if (n[k]++ < 4) print}' | head -150
       - name: Use the emulated board
         run: |
           python3 tools/board/play.py "$RUNNER_TEMP/emu/src/tools" 5595 target/screens &
