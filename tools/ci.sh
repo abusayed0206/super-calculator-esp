@@ -51,9 +51,11 @@ gh run watch "$run" -i 10 > /dev/null || true
 rm -rf "$out"; mkdir -p "$out"
 gh run view "$run" --json jobs --jq '.jobs[] | .name + ": " + .conclusion, (.steps[] | select(.conclusion == "failure") | "  failed: " + .name)' | tee "$out/summary.txt"
 gh run view "$run" --log > "$out/log.txt" || true
-if gh run download "$run" -n screens -D "$work/screens" 2>/dev/null; then
-  openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -in "$work/screens/screens.enc" | tar xz -C "$out"
-fi
+for name in screens board; do
+  if gh run download "$run" -n "$name" -D "$work/$name" 2>/dev/null; then
+    openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -in "$work/$name/$name.enc" | tar xz -C "$out"
+  fi
+done
 if gh run download "$run" -n simulator -D "$work/app" 2>/dev/null; then
   mkdir -p app
   cp "$work/app/simulator.exe" app/ || echo "Close the simulator, then copy it again"

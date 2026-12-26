@@ -23,8 +23,12 @@ SCRIPT = [
     (0, (60, 28)), (2, "4-menu"),
     (0, (300, 600)), (4, (131, 1229)), (2, (589, 719)), (0.8, (130, 465)), (1, (245, 634)),
     (0.6, (131, 890)), (0.6, (360, 465)), (1, (474, 1059)), (5, "5-ti-84-plot"),
-    (0, (60, 28)), (2, (300, 216)), (4, "6-fx-991ex-again"),
+    (0, (60, 28)), (2, (300, 216)), (4, "6-fx-991ex-again"), (0, (60, 28)),
 ]
+# Then every calculator once. Closing it saves it on the card.
+for row in range(19):
+    SCRIPT += [(2, (300, 56 + 64 * row + 32)), (5, f"all-{row + 1:02}"), (0, (60, 28))]
+SCRIPT += [(2, "7-menu")]
 PRESS = 0.12
 
 
@@ -42,6 +46,7 @@ class Board(DsiView):
         self.commands = self.polls = 0
         self.pointer = 0
         self.began = time.monotonic()
+        self.shown = {}
 
     def claims(self):
         return [wire.dsi_claim(0), wire.i2c_claim(POWER, SCL, SDA), wire.i2c_claim(TOUCH, SCL, SDA)]
@@ -87,6 +92,7 @@ class Board(DsiView):
             print(f"{what}: chip {now:.1f} s, PC {time.monotonic() - self.began:.0f} s, "
                   f"frame {self.frame_no}, {self.polls} touch polls", flush=True)
             if shown:
+                self.shown[what] = bytes(self.fb)
                 (self.folder / f"{what}.png").write_bytes(png(*shown))
         else:
             self.finger, self.fresh, self.up = what, True, now + PRESS
@@ -103,8 +109,14 @@ class Board(DsiView):
               f"{self.width}x{self.height}; {len(self.steps)} steps left", flush=True)
         if self.steps:
             self.failure = "the emulator stopped early"
+        elif self.shown["6-fx-991ex-again"] != self.shown["3-7x8"]:
+            self.failure = "the calculator did not come back as it was"
+        elif not self.shown["1-menu"] == self.shown["4-menu"] == self.shown["7-menu"]:
+            self.failure = "the menu looks different"
+        elif len({v for k, v in self.shown.items() if k.startswith("all") or k == "1-menu"}) != 20:
+            self.failure = "a calculator did not open"
 
 
 folder = pathlib.Path(sys.argv[3])
 folder.mkdir(parents=True, exist_ok=True)
-sys.exit("\n".join(Session(int(sys.argv[2]), [Board(folder)]).run()))
+sys.exit("\n".join(Session(int(sys.argv[2]), [Board(folder)]).run()) or None)
