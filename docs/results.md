@@ -123,8 +123,6 @@ menu and screen buttons work there too. Two parts of esp-hal had to be changed f
 - Three models changed after the [research](research/which-calculators-to-keep.md):
   fx-82DE CW to fx-810DE CW, TI-30X Pro to TI-30X Prio, and SR-50A to fx-300ES PLUS.
 - QEMU counts the instructions instead of Unicorn.
-- No memory card. ROMs, skins and saves are compressed in the flash memory of the board. The code runs from
-  PSRAM, so that saving does not stop the display.
 - The owner allowed ROMs on GitHub's test machines. They travel encrypted and are deleted there.
 
 ## Known gaps

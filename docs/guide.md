@@ -1,12 +1,12 @@
 # Super Calculator handheld: developer guide
 
-Dec 25, 2026 · @Sayed
+Dec 25, 2026 · @Sayed · Updated Dec 26, 2026: the handheld needs no SD card
 
 ## Goal and rules
 
 Prove on a PC that 19 calculators run correctly within an ESP32-P4’s limits, then decide whether to buy the board. Hardware work starts only after the buying gate passes.
 
-The target is the Waveshare ESP32-P4-WIFI6-Touch-LCD-7: 720 × 1280 portrait touchscreen, two 400 MHz RISC-V cores, 32 MB PSRAM, 32 MB flash and microSD. No soldering is involved.
+The target is the Waveshare ESP32-P4-WIFI6-Touch-LCD-7: 720 × 1280 portrait touchscreen, two 400 MHz RISC-V cores, 32 MB PSRAM and 32 MB flash. The calculators and their saves are kept in the flash memory, so the microSD slot stays empty. No soldering is involved.
 
 ### The 19 calculators
 
@@ -118,7 +118,6 @@ Add this to `.gitignore` in every repo before the first commit:
 
 ```
 /roms/
-/sd/
 guest.bin
 *.sav
 .env
@@ -231,13 +230,13 @@ pub trait Calculator {
 ```
 
 - `plus` works differently: a key press runs until the ROM waits for the next key. Pack its two key bytes into one `u16`, and run it in slices so the screen never freezes.
-- Store saves through the `state` crate. Alternate between `<id>.a.sav` and `<id>.b.sav`, each with a sequence number and a CRC32.
+- Store saves through the `state` crate. Alternate between two save slots per calculator in flash memory, each with a sequence number and a CRC32.
 - Borrow the ROM as `&'static [u8]` where possible. TI machines keep a second copy for Reset, which wastes up to 4 MB.
 
 **Check**
 
 - [ ] Each of the 19 opens, calculates 7 × 8 = 56, saves, reloads and shows the same LCD.
-- [ ] A save file cut in half is rejected, and the older copy loads.
+- [ ] A save cut in half is rejected, and the older copy loads.
 
 ### Step 4: build the speed tool
 
@@ -283,7 +282,7 @@ Make the PC behave like the device, using `minifb` for the window.
 2. Draw the catalog, then the skin, then the LCD, into one `[u16]` buffer of 720 × 1280.
 3. Treat the mouse as one finger. Highlight a key while it is held.
 4. Limit memory to 26 MiB with the `cap` crate as global allocator. That is 32 MiB less two framebuffers, one skin and 48 thumbnails, rounded down.
-5. Read files in 32 KiB blocks at 20 MB/s or less, to imitate the microSD card.
+5. Test the storage code on a flash memory imitated in RAM: erase whole 4 KiB sectors, write only to erased memory, and cut the power in the middle of a save.
 6. Redraw only the LCD area and changed keys, and only when they change.
 
 **Check**
@@ -334,10 +333,10 @@ Run these tests in order, inside the return period. Stop and tell the owner at t
 1. Run `espflash board-info`. The revision must be v3.0 or later.
 2. Run Waveshare’s own demo. The picture and touch must work.
 3. Light the backlight from Rust (GPIO26), then show colour bars through `esp_hal::mipi_dsi`.
-4. Read the microSD card with esp-hal’s `sdmmc-sd-async` example.
+4. Run `app\install.cmd`, which writes the program, ROMs and skins to flash. All 19 calculators must open with no card in the slot.
 5. Read touch points, and check all four corners.
 6. Run the slowest calculator from step 4 and compare its real speed with the PC estimate.
-7. Run the screen, SD card and emulator together for one hour. There must be no flicker or underrun.
+7. Run the screen, emulator and saves to flash together for one hour. There must be no flicker or underrun.
 
 ### Board values
 
@@ -351,12 +350,22 @@ These come from [Waveshare’s example code](https://github.com/waveshareteam/ES
 | Panel power chip | I2C address 0x45, set up before the panel |
 | Panel reset and backlight | GPIO27 and GPIO26 |
 | Touch I2C | SDA GPIO7, SCL GPIO8; try addresses 0x5D and 0x14 |
-| microSD | CLK 43, CMD 44, D0–D3 39–42 |
+
+### Flash layout
+
+The board starts from flash and has room there for everything, so no card or file system is needed. The PC program `pack` adds the ROMs and skins to the program; [`ui/src/flash.rs`](../ui/src/flash.rs) reads them and holds the saves.
+
+| From | Contents |
+| --- | --- |
+| 0 | The program |
+| `0x210000` | ROMs and skins of all 19 calculators, compressed to 5.8 MB |
+| `0x890000` | Saves: two compressed slots per calculator. Installing an update keeps them |
+| `0x1000000` | End of the part that is used, 16 of the 32 MB |
 
 ### Firmware order
 
-1. **Core split.** Core 0 runs the UI, touch and SD card. Core 1 runs only the emulator.
-2. **Memory.** Keep two framebuffers, one skin, 48 thumbnails and one open calculator in PSRAM. Keep the CPU state and small guest RAM in internal memory.
+1. **Core split.** Core 0 runs the UI, touch and saves. Core 1 runs only the emulator.
+2. **Memory.** Keep two framebuffers, one skin, 48 thumbnails and one open calculator in PSRAM. Keep the CPU state and small guest RAM in internal memory. Run the program from PSRAM too, so that writing a save to flash does not stop the display.
 3. **First calculator.** Get `fx-991ex` working from start to finish before adding another.
 4. **Then** `plus`, `vintage`, `saturn`, `ti-68k` and `ti-z80`, one family at a time.
 5. **Saves.** Save on return to the catalog, after five idle seconds, and on low battery.
@@ -372,11 +381,10 @@ Status on 25 December 2026, esp-hal 1.3.0. Check again before starting.
 
 | Part | State |
 | --- | --- |
-| MIPI-DSI, PSRAM, SD card, 2D accelerator | Work, but experimental; the API can change |
+| MIPI-DSI, PSRAM, 2D accelerator | Work, but experimental; the API can change |
 | ILI9881C panel driver | No crate found; port Waveshare’s setup table |
 | Touch | The `gt911` crate accepts only chip ID 911, and this board may differ; write a small polling driver |
 | Backlight dimming | Not in esp-hal for this chip; needs register code |
-| FAT32 | `embedded-fatfs` from Git; the crates.io version is a placeholder |
 
 If the Rust display driver blocks progress for more than a week, use Waveshare’s ESP-IDF drivers in C and link `calc-core` and `ui-shared` as a Rust static library.
 

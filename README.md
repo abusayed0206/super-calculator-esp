@@ -98,7 +98,7 @@ deleted afterwards. It needs `gh`, `cloudflared`, `openssl` and Python. This com
 | [Results](docs/results.md) | What was tested, speed and known gaps |
 | [Can the board be simulated?](docs/simulation.md) | What the emulated board can and cannot show |
 | [Which calculators to keep](docs/research/which-calculators-to-keep.md) | Why these 19 |
-| [Developer guide](docs/guide.md) | The original plan, from when the handheld still needed an SD card |
+| [Developer guide](docs/guide.md) | The original plan, updated for storage without an SD card |
 
 ## What is in this repository
 
