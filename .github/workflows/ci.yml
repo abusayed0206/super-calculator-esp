@@ -68,6 +68,17 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -in "$RUNNER_TEMP/roms" | tar xz -C roms
           ls roms | wc -l
       - run: cargo test --locked --release -p checks -- --include-ignored
+      - name: Tests of the emulators
+        if: always()
+        run: |
+          cargo test --locked --release --no-fail-fast -p ti-z80-machine -- \
+            --skip silver --skip every_version
+          cargo test --locked --release --no-fail-fast -p ti-68k-machine -- \
+            --exact --skip tests::ti_89 --skip tests::ti_92_plus --skip tests::voyage_200
+          cargo test --locked --release --no-fail-fast -p saturn-machine -- \
+            --exact --skip tests::hp48s --skip tests::hp48sx --skip tests::hp48g \
+            --skip tests::hp48g_plus --skip tests::hp38g --skip tests::hp39g --skip tests::hp40g
+          cargo test --locked --release --no-fail-fast -p vintage-machine
       # The pictures show the makers' artwork, so only the owner can open them.
       - name: Encrypt the pictures
         if: always()
@@ -83,3 +94,35 @@ jobs:
           name: screens
           path: screens.enc
           retention-days: 1
+
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+            speed/target
+          key: speed-${{ hashFiles('Cargo.lock', 'speed/Cargo.lock') }}
+      - name: Build
+        run: |
+          rustup target add riscv32imafc-unknown-none-elf
+          (cd speed && cargo build --locked --release --target riscv32imafc-unknown-none-elf)
+          cargo run --locked --release -p checks --bin scripts -- target/scripts
+      - name: Install QEMU
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-misc
+      - name: Fetch the ROMs from the owner's PC
+        env:
+          ROM_URL: ${{ secrets.ROM_URL }}
+          ROM_KEY: ${{ secrets.ROM_KEY }}
+        run: |
+          curl -fsS --retry 5 --retry-all-errors -o "$RUNNER_TEMP/roms" "$ROM_URL"
+          mkdir roms
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -in "$RUNNER_TEMP/roms" | tar xz -C roms
+          ls roms | wc -l
+      - run: python3 -I tools/speed.py roms target/scripts

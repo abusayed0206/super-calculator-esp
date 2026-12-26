@@ -21,6 +21,10 @@ for id in $(sed -n 's/^ *"\([a-z0-9-]*\)",\{0,1\}$/\1/p; s/.*model("\([a-z0-9-]*
   [ -f "$roms/$id/guest.bin" ] && files+=("$id/guest.bin" "$id/face.png")
 done
 echo "$((${#files[@]} / 2)) calculators"
+# The tests of the emulator crate cover all its models. These files are small.
+for id in $(tail -n +2 crates/vintage/models.csv | cut -d, -f1); do
+  case " ${files[*]} " in *" $id/guest.bin "*) ;; *) files+=("$id/guest.bin") ;; esac
+done
 export ROM_KEY=$(openssl rand -hex 32)
 name=$(openssl rand -hex 16)
 tar cz -C "$roms" "${files[@]}" | openssl enc -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -out "$work/$name"

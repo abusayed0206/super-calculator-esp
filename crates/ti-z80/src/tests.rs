@@ -125,3 +125,32 @@ fn tables_are_consistent() {
     assert_eq!(identify(&[0; 16], None), None);
     assert!(Machine::new("ti-84-plus", &[0; 16]).is_err());
 }
+
+#[test]
+fn clock_and_timers_keep_time() {
+    use crate::z80::Bus;
+    for fast in [false, true] {
+        let mut board = board::Board::new("ti-84-plus", vec![0; 64 * board::PAGE]);
+        board.output(0x20, u8::from(fast));
+        // Clock on. A crystal timer that counts down from 128 at 128 Hz, again and again.
+        board.output(0x40, 1);
+        board.output(0x30, 0x46);
+        board.output(0x31, 1);
+        board.output(0x32, 128);
+        let hz = if fast { 15_000_000u64 } else { 6_000_000 };
+        let (mut cycles, mut wraps) = (0u64, 0);
+        // Five minutes, in steps like those of real instructions.
+        while cycles < 300 * hz {
+            let step = 4 + (cycles % 20) as u32;
+            board.tick(step);
+            cycles += u64::from(step);
+            if board.input(0x31) & 4 != 0 {
+                wraps += 1;
+                board.output(0x31, 1);
+            }
+        }
+        let clock = (0..4).fold(0, |v, i| v | u32::from(board.input(0x45 + i)) << (8 * i));
+        assert_eq!(clock, 300);
+        assert!((299..=300).contains(&wraps), "{wraps}");
+    }
+}

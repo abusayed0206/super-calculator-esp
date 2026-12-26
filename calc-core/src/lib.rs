@@ -52,11 +52,11 @@ pub struct Picture {
 
 enum Machine {
     Wiz(Box<ex_machine::Machine>),
-    Plus(plus_machine::Machine),
-    Vintage(vintage_machine::Machine),
-    Z80(ti_z80_machine::Machine),
-    M68k(ti_68k_machine::Machine),
-    Saturn(saturn_machine::Machine),
+    Plus(Box<plus_machine::Machine>),
+    Vintage(Box<vintage_machine::Machine>),
+    Z80(Box<ti_z80_machine::Machine>),
+    M68k(Box<ti_68k_machine::Machine>),
+    Saturn(Box<saturn_machine::Machine>),
 }
 
 impl State for Machine {
@@ -89,11 +89,13 @@ impl Calculator {
             Family::Wiz(kind) => {
                 Machine::Wiz(Box::new(ex_machine::Machine::for_guest(kind, guest)?))
             }
-            Family::Plus => Machine::Plus(plus_machine::Machine::new(id, guest)?),
-            Family::Vintage => Machine::Vintage(vintage_machine::Machine::new(id, guest)?),
-            Family::Z80 => Machine::Z80(ti_z80_machine::Machine::new(id, guest)?),
-            Family::M68k => Machine::M68k(ti_68k_machine::Machine::new(id, guest)?),
-            Family::Saturn => Machine::Saturn(saturn_machine::Machine::new(id, guest)?),
+            Family::Plus => Machine::Plus(Box::new(plus_machine::Machine::new(id, guest)?)),
+            Family::Vintage => {
+                Machine::Vintage(Box::new(vintage_machine::Machine::new(id, guest)?))
+            }
+            Family::Z80 => Machine::Z80(Box::new(ti_z80_machine::Machine::new(id, guest)?)),
+            Family::M68k => Machine::M68k(Box::new(ti_68k_machine::Machine::new(id, guest)?)),
+            Family::Saturn => Machine::Saturn(Box::new(saturn_machine::Machine::new(id, guest)?)),
         };
         let fresh = Fresh::of(&mut machine, guest);
         Ok(Self {

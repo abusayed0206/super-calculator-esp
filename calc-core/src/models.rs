@@ -126,6 +126,24 @@ impl Model {
         }
     }
 
+    /// The part of the skin that shows the calculator, without empty margins.
+    pub fn body(&self) -> [f32; 4] {
+        match self.id {
+            "fx-810de-cw" => [6., 0., 271., 563.],
+            "fx-991ex" => [44., 36., 556., 1182.],
+            // The picture is a sheet with more parts beside and below the calculator.
+            "fx-991dex-cy251f" => [3., 2., 279., 592.],
+            "fx-570es-991esplus-2" | "fx-300esplus-2" => [40., 46., 564., 1170.],
+            "ti-30x-prio-mathprint" => [0., 0., 660., 1455.],
+            "ti-84-plus" => [14., 14., 292., 606.],
+            "ti-59" => [8., 4., 284., 528.],
+            _ => {
+                let [w, h] = self.face().0;
+                [0., 0., w, h]
+            }
+        }
+    }
+
     pub fn keys(&self) -> Vec<Key> {
         macro_rules! graphing {
             ($krate:ident) => {

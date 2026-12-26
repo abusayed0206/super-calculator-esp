@@ -41,13 +41,15 @@ pub struct Layout {
 
 impl Layout {
     pub fn new(model: &Model) -> Self {
-        let ([w, h], lcd) = model.face();
+        let lcd = model.face().1;
+        let [bx, by, w, h] = model.body();
         let turned = w > h;
         let (across, down) = if turned { (h, w) } else { (w, h) };
         let scale = (WIDTH as f32 / across).min((HEIGHT - BAR) as f32 / down);
         let left = (WIDTH as f32 - across * scale) / 2.0;
         let top = BAR as f32 + ((HEIGHT - BAR) as f32 - down * scale) / 2.0;
         let place = |[x, y, rw, rh]: [f32; 4]| {
+            let (x, y) = (x - bx, y - by);
             let [x, y, rw, rh] = if turned {
                 [h - y - rh, x, rh, rw]
             } else {
@@ -64,7 +66,7 @@ impl Layout {
         };
         Self {
             turned,
-            skin: place([0.0, 0.0, w, h]),
+            skin: place([bx, by, w, h]),
             lcd: place(lcd),
             keys: model
                 .keys()
@@ -108,7 +110,10 @@ mod tests {
             assert!(inside(&layout.skin) && inside(&layout.lcd), "{}", model.id);
             assert!(!layout.keys.is_empty(), "{}", model.id);
             for (i, (key, r)) in layout.keys.iter().enumerate() {
-                assert!(inside(r), "{} {}", model.id, key.label);
+                let s = layout.skin;
+                let on_skin =
+                    r.x >= s.x && r.y >= s.y && r.x + r.w <= s.x + s.w && r.y + r.h <= s.y + s.h;
+                assert!(inside(r) && on_skin, "{} {}", model.id, key.label);
                 let (x, y) = r.center();
                 let (dx, dy) = (r.w * 3 / 10, r.h * 3 / 10);
                 for (x, y) in [

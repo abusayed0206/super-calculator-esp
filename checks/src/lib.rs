@@ -4,7 +4,7 @@ pub mod cases;
 pub mod screen;
 
 use calc_core::{rgb565, saves, Model};
-use image::{imageops, RgbImage};
+use image::{imageops, RgbImage, Rgba, RgbaImage};
 use std::{fs, path::PathBuf};
 use ui::{Layout, Skin, Storage, HEIGHT, WIDTH};
 
@@ -13,6 +13,24 @@ pub fn roms() -> PathBuf {
     std::env::var_os("SUPERCALC_ROMS")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../roms")))
+}
+
+/// Paints the plain gray that surrounds some calculators in the color of the device.
+fn clear_margin(face: &mut RgbaImage) {
+    let gray = |p: &Rgba<u8>| p.0[..3].iter().all(|c| c.abs_diff(171) < 4);
+    let (w, h) = face.dimensions();
+    let mut open = vec![(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)];
+    while let Some((x, y)) = open.pop() {
+        if x < w && y < h && gray(face.get_pixel(x, y)) {
+            face.put_pixel(x, y, Rgba([18, 20, 24, 255]));
+            open.extend([
+                (x + 1, y),
+                (x.wrapping_sub(1), y),
+                (x, y + 1),
+                (x, y.wrapping_sub(1)),
+            ]);
+        }
+    }
 }
 
 /// Scales and turns a skin picture to its place on the screen.
@@ -26,6 +44,10 @@ pub fn skin(model: &Model) -> Result<Skin, String> {
         let mix = |c: u32, back: u32| ((c * a + back * (255 - a)) / 255) as u8;
         px.0 = [mix(r, 18), mix(g, 20), mix(b, 24), 255];
     }
+    clear_margin(&mut face);
+    // Skin coordinates are pixels of the picture.
+    let [x, y, w, h] = model.body().map(|v| v as u32);
+    let mut face = imageops::crop_imm(&face, x, y, w, h).to_image();
     let layout = Layout::new(model);
     if layout.turned {
         face = imageops::rotate90(&face);
