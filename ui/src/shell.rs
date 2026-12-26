@@ -20,6 +20,9 @@ const TOP: Rect = Rect {
 const REDRAW: u32 = 32_000;
 /// A key stays down at least this long, because some calculators miss a quicker tap.
 const HOLD: u32 = 100_000;
+/// The power switch cuts the power at once, so a calculator is saved when no key was pressed for
+/// this long.
+const AUTOSAVE: u32 = 5_000_000;
 const ROW: i32 = ((HEIGHT - BAR) / MODELS.len()) as i32;
 
 /// The memory card, or a folder on the PC.
@@ -47,6 +50,8 @@ struct Open {
     lifted: bool,
     /// Keys that went up and must be drawn so.
     raised: Vec<usize>,
+    /// Microseconds until it is saved, or none when no key was pressed since the last time.
+    unsaved: Option<u32>,
 }
 
 impl Open {
@@ -126,6 +131,7 @@ impl<S: Storage> Shell<S> {
             hold: 0,
             lifted: false,
             raised: Vec::new(),
+            unsaved: None,
         });
         self.stale = true;
         Ok(())
@@ -141,10 +147,24 @@ impl<S: Storage> Shell<S> {
                 self.stop_on(Err(e));
                 return;
             }
-            let data = open.calculator.save();
-            if let Err(e) = self.storage.save(open.calculator.model.id, &data) {
-                self.message = format!("Not saved: {e}");
-            }
+            self.write(&mut open);
+            self.stale = true;
+        }
+    }
+
+    /// Saves the open calculator and keeps it open.
+    pub fn save(&mut self) {
+        if let Some(mut open) = self.open.take() {
+            self.write(&mut open);
+            self.open = Some(open);
+        }
+    }
+
+    fn write(&mut self, open: &mut Open) {
+        open.unsaved = None;
+        let data = open.calculator.save();
+        if let Err(e) = self.storage.save(open.calculator.model.id, &data) {
+            self.message = format!("Not saved: {e}");
             self.stale = true;
         }
     }
@@ -164,6 +184,7 @@ impl<S: Storage> Shell<S> {
                 Some((x, y)) if began => match open.layout.hit(x, y) {
                     Some(index) => open.release().and_then(|()| {
                         (open.held, open.hold, open.lifted) = (Some(index), HOLD, false);
+                        open.unsaved = Some(AUTOSAVE);
                         let (key, rect) = &open.layout.keys[index];
                         canvas.press(*rect);
                         open.calculator.key(key.code, true)
@@ -195,7 +216,15 @@ impl<S: Storage> Shell<S> {
             if open.lifted && open.hold == 0 && result.is_ok() {
                 result = open.release();
             }
+            let mut due = false;
+            if let (Some(left), None, true) = (&mut open.unsaved, open.held, result.is_ok()) {
+                *left = left.saturating_sub(micros);
+                due = *left == 0;
+            }
             self.stop_on(result);
+            if due {
+                self.save();
+            }
         }
     }
 

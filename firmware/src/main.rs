@@ -26,7 +26,7 @@ use esp_hal::{
         CpuClock,
     },
     delay::Delay,
-    gpio::{Level, Output, OutputConfig},
+    gpio::{Input, InputConfig, Level, Output, OutputConfig, Pull},
     i2c::master::{Config as I2cConfig, I2c},
     mipi_dsi::{
         dpi::{ColorFormat, DpiClockSource, DpiConfig, FrameTiming},
@@ -65,6 +65,35 @@ impl Storage for Files {
     }
     fn save(&mut self, id: &str, data: &[u8]) -> Result<(), String> {
         self.0.save(id, data)
+    }
+}
+
+/// An optional button between a pin and ground.
+struct Button {
+    pin: Input<'static>,
+    down: bool,
+}
+
+impl Button {
+    fn new(pin: impl esp_hal::gpio::InputPin + 'static) -> Self {
+        let config = InputConfig::default().with_pull(Pull::Up);
+        Self {
+            pin: Input::new(pin, config),
+            down: false,
+        }
+    }
+
+    /// Whether it went down since the last call. Calls are further apart than contacts bounce.
+    fn pressed(&mut self) -> bool {
+        let before = core::mem::replace(&mut self.down, self.pin.is_low());
+        self.down && !before
+    }
+}
+
+fn shine(bus: &mut I2c<Blocking>, light: &mut Output, on: bool) {
+    light.set_level(Level::from(on));
+    if let Err(e) = bus.write(PANEL_POWER, &[0x96, if on { 0xff } else { 0 }]) {
+        log::error!("backlight: {e:?}");
     }
 }
 
@@ -156,7 +185,7 @@ async fn main(_spawner: Spawner) {
         SOC_CLK_CTRL0.write_volatile(SOC_CLK_CTRL0.read_volatile() | GDMA_CPU_CLK_EN);
     }
     let mut display = bus.dpi(config, &[frame]).expect("display");
-    let _light = Output::new(p.GPIO26, Level::High, OutputConfig::default());
+    let mut light = Output::new(p.GPIO26, Level::High, OutputConfig::default());
 
     // The slot borrows its host for as long as the device runs.
     let host = SdHostController::new(p.SDHOST, SdConfig::default()).expect("card host");
@@ -186,10 +215,28 @@ async fn main(_spawner: Spawner) {
         log::error!("no touch controller");
     }
     let mut shell = Shell::new(Files(files));
+    let mut menu_button = Button::new(p.GPIO46);
+    let mut screen_button = Button::new(p.GPIO47);
     let mut last = Instant::now();
     loop {
         // shortcut: one core does everything; move the calculator to the second core if the
         // speed test shows that drawing and running together take too long.
+        if menu_button.pressed() {
+            shell.close();
+        }
+        if screen_button.pressed() {
+            // The calculator stands still while the screen is off.
+            shell.save();
+            shine(&mut i2c, &mut light, false);
+            loop {
+                embassy_time::Timer::after_millis(50).await;
+                if screen_button.pressed() {
+                    break;
+                }
+            }
+            shine(&mut i2c, &mut light, true);
+            last = Instant::now();
+        }
         let finger = touch.as_mut().and_then(|t| t.read(&mut i2c));
         let now = Instant::now();
         let elapsed = (now - last).as_micros().min(100_000) as u32;

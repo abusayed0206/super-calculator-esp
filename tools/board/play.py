@@ -15,7 +15,8 @@ from cosim_tcp.devices.dsi_view import DsiView  # noqa: E402
 from cosim_tcp.picture import png  # noqa: E402
 
 SCL, SDA, POWER, TOUCH = 8, 7, 0x45, 0x5D
-# Seconds of the chip's time to wait, then what to do: a tap, or the name of a picture.
+MENU_BUTTON, SCREEN_BUTTON = 46, 47
+# Seconds of the chip's time to wait, then what to do: a tap, a button or the name of a picture.
 SCRIPT = [
     (4, "1-menu"),
     (0, (300, 216)), (4, "2-fx-991ex"),
@@ -23,7 +24,9 @@ SCRIPT = [
     (0, (60, 28)), (2, "4-menu"),
     (0, (300, 600)), (4, (131, 1229)), (2, (589, 719)), (0.8, (130, 465)), (1, (245, 634)),
     (0.6, (131, 890)), (0.6, (360, 465)), (1, (474, 1059)), (5, "5-ti-84-plot"),
-    (0, (60, 28)), (2, (300, 216)), (4, "6-fx-991ex-again"), (0, (60, 28)),
+    (0, (60, 28)), (2, (300, 216)), (4, "6-fx-991ex-again"),
+    # Screen off and on, then the menu by its button.
+    (0, SCREEN_BUTTON), (2, SCREEN_BUTTON), (1, "8-screen-on"), (0, MENU_BUTTON), (1, "9-menu-button"),
 ]
 # Then every calculator once. Closing it saves it on the card.
 for row in range(19):
@@ -49,7 +52,8 @@ class Board(DsiView):
         self.shown = {}
 
     def claims(self):
-        return [wire.dsi_claim(0), wire.i2c_claim(POWER, SCL, SDA), wire.i2c_claim(TOUCH, SCL, SDA)]
+        return [wire.gpio_claim(1 << MENU_BUTTON | 1 << SCREEN_BUTTON),
+                wire.dsi_claim(0), wire.i2c_claim(POWER, SCL, SDA), wire.i2c_claim(TOUCH, SCL, SDA)]
 
     def dsi(self, event):
         self.commands += event[0] == "command"
@@ -94,6 +98,10 @@ class Board(DsiView):
             if shown:
                 self.shown[what] = bytes(self.fb)
                 (self.folder / f"{what}.png").write_bytes(png(*shown))
+        elif isinstance(what, int):
+            at = self.bus.now
+            self.bus.drive(what, False, at)
+            self.bus.drive(what, True, at + int(PRESS * 1e9))
         else:
             self.finger, self.fresh, self.up = what, True, now + PRESS
         if self.steps:
@@ -111,6 +119,10 @@ class Board(DsiView):
             self.failure = "the emulator stopped early"
         elif self.shown["6-fx-991ex-again"] != self.shown["3-7x8"]:
             self.failure = "the calculator did not come back as it was"
+        elif self.power[4:] != ["9600", "96ff"] or self.shown["8-screen-on"] != self.shown["3-7x8"]:
+            self.failure = "the screen button does not work"
+        elif self.shown["9-menu-button"] != self.shown["1-menu"]:
+            self.failure = "the menu button does not work"
         elif not self.shown["1-menu"] == self.shown["4-menu"] == self.shown["7-menu"]:
             self.failure = "the menu looks different"
         elif len({v for k, v in self.shown.items() if k.startswith("all") or k == "1-menu"}) != 20:

@@ -202,18 +202,14 @@ impl Bench {
         }
         // A write that lost power must leave the older save usable.
         self.enter()?;
-        let slot = self
-            .shell
-            .storage
-            .slots
-            .iter()
-            .position(Option::is_some)
-            .unwrap();
+        let old = self.shell.storage.slots.clone();
         self.finger(Some((40, 20)))?;
         self.finger(None)?;
-        let half = self.shell.storage.slots[1 - slot]
-            .as_mut()
-            .ok_or("one slot only")?;
+        let slots = self.shell.storage.slots.iter_mut().zip(&old);
+        let mut written: Vec<_> = slots.filter(|(new, old)| new != old).collect();
+        let [(Some(half), _)] = &mut written[..] else {
+            return Err(format!("closing wrote {} slots", written.len()));
+        };
         half.truncate(half.len() / 2);
         self.enter()?;
         // The restored display is drawn from memory by the next run.
@@ -226,6 +222,28 @@ impl Bench {
         // A blinking cursor may differ, so compare what was typed, not every dot.
         let shown = |s: &Screen| s.ink();
         if shown(&before).abs_diff(shown(&after)) > before.ink() / 3 + 40 {
+            return Err(format!("{} dots became {}", before.ink(), after.ink()));
+        }
+        self.keys(self.kind.enter())?;
+        self.keys(self.kind.recover())?;
+        if self.kind == Kind::Vintage {
+            self.keys("clear clear clear")?;
+        }
+        self.sum()
+    }
+
+    /// The power switch may cut the power at any time. A few seconds after the last key, nothing
+    /// is lost.
+    fn power_cut(&mut self) -> Check {
+        self.keys(self.kind.clear())?;
+        self.keys("1 2")?;
+        self.run(6.)?;
+        let before = self.screen();
+        self.shell = Shell::new(std::mem::take(&mut self.shell.storage));
+        self.enter()?;
+        self.run(1.)?;
+        let after = self.screen();
+        if before.ink().abs_diff(after.ink()) > before.ink() / 3 + 40 {
             return Err(format!("{} dots became {}", before.ink(), after.ink()));
         }
         self.keys(self.kind.enter())?;
@@ -303,6 +321,7 @@ fn verify(id: &str) {
         add("plot", result);
     }
     add("close and open again", bench.reopen());
+    add("power cut", bench.power_cut());
     add("every key", bench.every_key());
     println!("{id}: {passed} passed, {} failed", failed.len());
     assert!(failed.is_empty(), "{id}:\n{}", failed.join("\n"));
