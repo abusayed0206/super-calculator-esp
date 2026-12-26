@@ -1,15 +1,72 @@
 # Results
 
-Each entry has a date and a commit. See the [guide](guide.md) for the steps.
+See the [guide](guide.md) for the steps. All of this ran on GitHub's machines on 26 December 2026,
+at commit `22b84fd`. **Nothing has run on a real board yet.**
 
-| Date | Step | Result |
-|---|---|---|
-| 2026-12-26 | 1. `no_std` port of nine crates | Written |
-| 2026-12-26 | 2. No `f64` in the timing code | Written |
-| 2026-12-26 | 3. `calc-core` and the touchscreen layer | Written |
+| Step | Result |
+|---|---|
+| 1. `no_std` port of nine crates | Pass. They build for `riscv32imafc-unknown-none-elf` |
+| 2. No `f64` in the timing code | Pass. The clock and timers of the TI-84 Plus stay exact over five minutes |
+| 3. `calc-core`, touchscreen layer | Pass. 19 of 19 calculators |
+| 4. Speed | 9 pass, 9 fit without a safe margin, 1 is over the limit during its start |
+| 5. PC simulator | Not started. The tests save pictures of the screen instead |
+| 6. One command | `tools/ci.sh` |
+| Firmware | Builds. Never run |
+
+## Calculator tests
+
+Each calculator is opened from the menu with a simulated finger. It must calculate correctly, show
+an error for a division by zero, keep its memory after closing, fall back to the older save when
+the newer one is cut in half, and survive every key. The TI-84 Plus, TI-89 Titanium and HP 48GX
+also draw a parabola. The tests that came with the emulators pass for these models too.
+
+## Speed
+
+Instructions on an emulated 32-bit RISC-V processor, drawing included. One core of the ESP32-P4
+runs at most 400 million per second. Up to 130 million passes even if each instruction takes three
+clock ticks. How many ticks they really take, above all with code and data in the slower PSRAM,
+is only known once a board runs this.
+
+| Calculator | Busiest second: start | simple | slow | idle | Busiest 0.1 s, as a rate | One redraw | Opening | Peak memory | Result |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| fx-300esplus-2 | 1.1 M | 9.4 M | 49.3 M | 0.2 M | 336.9 M/s | 1.4 M | 21.7 M | 1.1 MiB | pass |
+| fx-570es-991esplus-2 | 1.1 M | 9.4 M | 115.4 M | 0.2 M | 1029.1 M/s | 1.1 M | 21.7 M | 1.1 MiB | pass |
+| fx-5800p | 22.3 M | 91.7 M | 227.3 M | 4.9 M | 545.8 M/s | 1.2 M | 87.3 M | 1.2 MiB | optimise |
+| fx-810de-cw | 16.9 M | 74.4 M | 174.7 M | 2.4 M | 388.7 M/s | 2.5 M | 159.2 M | 1.1 MiB | optimise |
+| fx-991cw | 16.8 M | 74.4 M | 176.2 M | 2.4 M | 389.2 M/s | 3.6 M | 176.5 M | 1.1 MiB | optimise |
+| fx-991dex-cy251f | 13.3 M | 106.6 M | 266.9 M | 9.3 M | 418.7 M/s | 2.2 M | 51.0 M | 0.9 MiB | optimise |
+| fx-991ex | 28.2 M | 35.9 M | 185.1 M | 2.2 M | 261.2 M/s | 2.2 M | 25.1 M | 0.9 MiB | optimise |
+| hp-12c | 9.1 M | 22.4 M | 34.1 M | 0.6 M | 210.7 M/s | 10.7 M | 2.0 M | 0.5 MiB | pass |
+| hp-15c | 9.2 M | 23.9 M | 13.7 M | 0.6 M | 233.3 M/s | 9.8 M | 3.1 M | 0.6 MiB | pass |
+| hp-16c | 9.1 M | 19.6 M | 20.5 M | 0.6 M | 114.7 M/s | 9.1 M | 2.0 M | 0.5 MiB | pass |
+| hp-35 | 7.3 M | 7.5 M | 10.8 M | 0.7 M | 80.1 M/s | 7.9 M | 0.5 M | 0.3 MiB | pass |
+| hp-41cx | 11.7 M | 15.8 M | 15.2 M | 0.4 M | 104.8 M/s | 8.3 M | 3.8 M | 0.4 MiB | pass |
+| hp-48gx | 175.3 M | 144.3 M | 266.2 M | 13.9 M | 283.6 M/s | 5.5 M | 39.1 M | 1.9 MiB | optimise |
+| hp-49g | 180.6 M | 107.1 M | 139.2 M | 13.9 M | 278.8 M/s | 7.5 M | 156.3 M | 5.6 MiB | optimise |
+| sinclair-scientific | 17.1 M | 33.2 M | 32.6 M | 0.9 M | 323.8 M/s | 16.4 M | 0.1 M | 0.6 MiB | pass |
+| ti-30x-prio-mathprint | 55.3 M | 36.0 M | 90.4 M | 13.7 M | 416.3 M/s | 3.1 M | 25.1 M | 0.9 MiB | pass |
+| ti-59 | 13.1 M | 13.3 M | 18.5 M | 1.2 M | 169.9 M/s | 10.4 M | 1.2 M | 0.4 MiB | pass |
+| ti-84-plus | 166.3 M | 79.9 M | 244.4 M | 6.0 M | 408.6 M/s | 1.8 M | 73.6 M | 2.2 MiB | optimise |
+| ti-89-titanium | 478.2 M | 77.4 M | 241.5 M | 11.7 M | 519.6 M/s | 3.1 M | 292.9 M | 8.4 MiB | FAIL |
+
+- **Over 400 million** means slower than the original while busy, not wrong.
+- **TI-89 Titanium:** only the start is over the limit. A heavy calculation takes 242 million.
+- **TI-84 Plus:** was 3,472 million in the guide, without drawing.
+- **fx-991ES PLUS and 300ES PLUS:** they calculate inside the key press, so a long calculation
+  freezes the screen for a moment.
+- "Peak memory" leaves out the screen (1.8 MB) and the skin (up to 1.7 MB).
 
 ## Decisions that differ from the guide
 
 - The emulator crates are copied into this repository. See the [README](../README.md).
 - Three models changed after the [research](research/which-calculators-to-keep.md):
   fx-82DE CW to fx-810DE CW, TI-30X Pro to TI-30X Prio, and SR-50A to fx-300ES PLUS.
+- QEMU counts the instructions instead of Unicorn.
+- The owner allowed ROMs on GitHub's test machines. They travel encrypted and are deleted there.
+
+## Known gaps
+
+- The skin of the TI-30X Prio says "TI-30X Plus".
+- Sleep, battery and backlight dimming are not written.
+- The firmware uses one of the two cores.
+- Saves are written only when returning to the menu, not after a pause or on low battery.

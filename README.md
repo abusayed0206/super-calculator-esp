@@ -8,6 +8,8 @@ for the Waveshare ESP32-P4-WIFI6-Touch-LCD-7: 19 calculators on a 720 x 1280 tou
 | `calc-core/` | One interface over all emulators, the model list and the save format |
 | `ui/` | Menu, skins, display and touch. The firmware and the PC tests share it |
 | `checks/` | PC tests with real ROMs, and the conversion of skins |
+| `firmware/` | The program for the board. It builds, but has never run on one |
+| `speed/` | Counts instructions on an emulated RISC-V processor |
 | `crates/` | Emulators, ported to `no_std` |
 | `docs/` | [Developer guide](docs/guide.md), [results](docs/results.md) and [research](docs/research/which-calculators-to-keep.md) |
 
@@ -23,14 +25,27 @@ One version of each. A slash joins two names that differ only in the solar cell.
 
 ## Tests
 
-ROMs never belong in this repository. Point `SUPERCALC_ROMS` at a folder that holds
-`<id>/guest.bin` and `<id>/face.png`, then run
+ROMs never belong in this repository. `SUPERCALC_ROMS` names a folder that holds `<id>/guest.bin`
+and `<id>/face.png`; without it, `../super-calculator/roms` is used.
 
 ```sh
-cargo test --release -p checks -- --include-ignored
+tools/ci.sh
 ```
 
-Pictures of the device screen go to `target/screens`.
+builds and tests the pushed commit on GitHub: the firmware, the 19 calculators and their speed. The
+ROMs go there encrypted through a temporary Cloudflare tunnel, and the run is deleted afterwards.
+The log and pictures of the device screen come back to `target/ci`. It needs `gh`, `cloudflared`,
+`openssl` and Python.
+
+On a PC: `cargo test --release -p checks -- --include-ignored`
+
+## On the board
+
+1. Format a microSD card as FAT32 and write its files:
+   `cargo run --release -p checks --bin card -- <card folder>`
+2. In `firmware/`, with [espflash](https://github.com/esp-rs/espflash) installed: `cargo run --release`
+
+Needs Rust 1.100 or later and an ESP32-P4 of revision 3.0 or later.
 
 ## Origin of the emulators
 
