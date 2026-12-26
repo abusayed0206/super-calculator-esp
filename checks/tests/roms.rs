@@ -79,7 +79,7 @@ impl Bench {
     fn run(&mut self, seconds: f64) -> Check {
         for _ in 0..(seconds / 0.016).ceil() as u32 {
             // Drawing every frame would take most of the time, so only the last one is drawn.
-            self.shell.calculator().ok_or("closed")?.run(16_000)?;
+            self.shell.run(16_000);
         }
         self.shell.tick(40_000, &mut Canvas { px: &mut self.px });
         self.alive()
@@ -94,10 +94,11 @@ impl Bench {
         let at = self
             .place(token)
             .ok_or_else(|| format!("no key for {token}"))?;
+        // As quick as a finger or a touchpad can be: one frame.
         self.finger(Some(at))?;
-        self.run(self.kind.hold_time())?;
+        self.shell.run(16_000);
         self.finger(None)?;
-        self.run(self.kind.key_time())
+        self.run(0.1 + self.kind.key_time())
     }
 
     fn keys(&mut self, tokens: &str) -> Check {

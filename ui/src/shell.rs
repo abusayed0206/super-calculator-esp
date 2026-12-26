@@ -18,6 +18,8 @@ const TOP: Rect = Rect {
 };
 /// The display is drawn at most this often, about 30 times a second.
 const REDRAW: u32 = 32_000;
+/// A key stays down at least this long, because some calculators miss a quicker tap.
+const HOLD: u32 = 100_000;
 const ROW: i32 = ((HEIGHT - BAR) / MODELS.len()) as i32;
 
 /// The memory card, or a folder on the PC.
@@ -37,8 +39,24 @@ struct Open {
     stamp: Option<u32>,
     /// Microseconds until the display may be drawn again.
     rest: u32,
-    /// Index of the key under the finger.
+    /// Index of the key that is down.
     held: Option<usize>,
+    /// Microseconds that it must still stay down.
+    hold: u32,
+    /// The finger has left it.
+    lifted: bool,
+    /// Keys that went up and must be drawn so.
+    raised: Vec<usize>,
+}
+
+impl Open {
+    fn release(&mut self) -> Result<(), String> {
+        let Some(index) = self.held.take() else {
+            return Ok(());
+        };
+        self.raised.push(index);
+        self.calculator.key(self.layout.keys[index].0.code, false)
+    }
 }
 
 pub struct Shell<S> {
@@ -105,6 +123,9 @@ impl<S: Storage> Shell<S> {
             stamp: None,
             rest: 0,
             held: None,
+            hold: 0,
+            lifted: false,
+            raised: Vec::new(),
         });
         self.stale = true;
         Ok(())
@@ -114,6 +135,12 @@ impl<S: Storage> Shell<S> {
     pub fn close(&mut self) {
         self.message.clear();
         if let Some(mut open) = self.open.take() {
+            // A key that is still down would be saved as down.
+            let released = open.release();
+            if let Err(e) = released {
+                self.stop_on(Err(e));
+                return;
+            }
             let data = open.calculator.save();
             if let Err(e) = self.storage.save(open.calculator.model.id, &data) {
                 self.message = format!("Not saved: {e}");
@@ -123,35 +150,31 @@ impl<S: Storage> Shell<S> {
     }
 
     /// Takes the finger position, or `None` while nothing touches the screen. Returns whether
-    /// it drew something.
+    /// it changed something.
     pub fn touch(&mut self, at: Option<(i32, i32)>, canvas: &mut Canvas) -> bool {
         let changed = at.is_some() != self.touching;
         let began = at.is_some() && !self.touching;
         self.touching = at.is_some();
         if let Some(open) = &mut self.open {
-            let result = match (at, open.held) {
-                (Some((_, y)), _) if began && y < BAR as i32 => {
+            let result = match at {
+                Some((_, y)) if began && y < BAR as i32 => {
                     self.close();
                     return changed;
                 }
-                (Some((x, y)), _) if began => match open.layout.hit(x, y) {
-                    Some(index) => {
-                        open.held = Some(index);
+                Some((x, y)) if began => match open.layout.hit(x, y) {
+                    Some(index) => open.release().and_then(|()| {
+                        (open.held, open.hold, open.lifted) = (Some(index), HOLD, false);
                         let (key, rect) = &open.layout.keys[index];
                         canvas.press(*rect);
                         open.calculator.key(key.code, true)
-                    }
+                    }),
                     None => Ok(()),
                 },
-                (None, Some(index)) => {
-                    open.held = None;
-                    let (key, rect) = &open.layout.keys[index];
-                    canvas.skin(&open.layout, &open.skin, *rect);
-                    // A key can touch the display.
-                    (open.shown, open.stamp) = (Picture::default(), None);
-                    open.calculator.key(key.code, false)
+                Some(_) => Ok(()),
+                None => {
+                    open.lifted = true;
+                    Ok(())
                 }
-                _ => Ok(()),
             };
             self.stop_on(result);
         } else if let Some((_, y)) = at.filter(|_| began) {
@@ -164,19 +187,36 @@ impl<S: Storage> Shell<S> {
         changed
     }
 
+    /// Runs the open calculator for this long, without drawing.
+    pub fn run(&mut self, micros: u32) {
+        if let Some(open) = &mut self.open {
+            let mut result = open.calculator.run(micros);
+            open.hold = open.hold.saturating_sub(micros);
+            if open.lifted && open.hold == 0 && result.is_ok() {
+                result = open.release();
+            }
+            self.stop_on(result);
+        }
+    }
+
     /// Runs the open calculator for this long, then draws what changed. Returns
     /// whether it drew something.
     pub fn tick(&mut self, micros: u32, canvas: &mut Canvas) -> bool {
         let mut drew = self.stale;
-        if let Some(open) = &mut self.open {
-            let result = open.calculator.run(micros);
-            self.stop_on(result);
-        }
+        self.run(micros);
         if core::mem::take(&mut self.stale) {
             drew = true;
             self.redraw(canvas);
         }
         if let Some(open) = &mut self.open {
+            for index in core::mem::take(&mut open.raised) {
+                if open.held != Some(index) {
+                    canvas.skin(&open.layout, &open.skin, open.layout.keys[index].1);
+                    // A key can touch the display.
+                    (open.shown, open.stamp) = (Picture::default(), None);
+                    drew = true;
+                }
+            }
             open.rest = open.rest.saturating_sub(micros);
             let due = open.rest == 0 || open.stamp.is_none();
             let stamp = due.then(|| open.calculator.stamp());
