@@ -702,9 +702,79 @@ impl Machine {
         self.run_steps(steps, Some(now))
     }
 
+    /// Runs up to `limit` steps in which neither the timer nor the keyboard can do anything, and
+    /// returns their number. It does the same as `run_steps`, without asking them every time.
+    fn quiet_steps(&mut self, limit: usize) -> Result<usize, String> {
+        if self.timer.raise_required
+            || self.active_interrupts.contains(&true)
+            || self.physical && !self.key_queue.is_empty()
+        {
+            return Ok(0);
+        }
+        // Steps until the next timer tick.
+        let quiet = (TIMER_BASE_CLOCK_HZ - 1 - self.timer.divider_phase) / TIMER_TICK_HZ;
+        let limit = limit.min(quiet as usize);
+        if limit == 0 {
+            return Ok(0);
+        }
+        let mut done = 0;
+        match self.run_mode {
+            RunMode::Run => {
+                if self.physical {
+                    self.ram[0xf040] = 0xff;
+                }
+                let mut bus = MachineBus::new(
+                    self.ti,
+                    self.physical,
+                    &self.rom,
+                    &mut self.flash,
+                    &mut self.ram,
+                    &mut self.screen,
+                    &mut self.interrupt_enable,
+                    &mut self.interrupt_pending,
+                    &mut self.timer,
+                    &mut self.run_mode,
+                    &mut self.stpacp,
+                    &mut self.stpacp_last,
+                    &mut self.stop_acceptor_enabled,
+                    &mut self.screen_mode,
+                    &mut self.screen_range,
+                    &mut self.screen_contrast,
+                );
+                while done < limit && *bus.run_mode == RunMode::Run {
+                    self.cpu.step(&mut bus)?;
+                    done += 1;
+                }
+            }
+            // Asleep: only the clock moves.
+            RunMode::Stop if self.physical && self.interrupt_pending == 0 => {
+                self.ram[0xf040] = 0xff;
+                done = limit;
+            }
+            RunMode::Halt => {
+                if self.physical {
+                    self.ram[0xf040] = 0xff;
+                }
+                done = limit;
+            }
+            RunMode::Stop => {}
+        }
+        self.timer.divider_phase += done as u32 * TIMER_TICK_HZ;
+        Ok(done)
+    }
+
     fn run_steps(&mut self, steps: usize, now: Option<Duration>) -> Result<(), String> {
         let physical = self.physical;
-        for _ in 0..steps {
+        let mut left = steps;
+        while left > 0 {
+            if !self.ti {
+                let done = self.quiet_steps(left)?;
+                if done > 0 {
+                    left -= done;
+                    continue;
+                }
+            }
+            left -= 1;
             if self.ti {
                 if self.ti_wait {
                     if self.ti_key == 0 {

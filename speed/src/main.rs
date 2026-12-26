@@ -182,20 +182,24 @@ extern "C" fn rust_main() -> ! {
     let layout = Layout::new(c.model);
     let mut screen = vec![0u16; WIDTH * HEIGHT];
     let mut shown = Picture::default();
+    let mut stamp = None;
     let mut meter = Meter::new();
     let mut run = |c: &mut Calculator, meter: &mut Meter, millis: u32| {
         for _ in 0..(millis * 1000).div_ceil(TICK) {
             let start = now();
             c.run(TICK).unwrap();
             let ran = now();
-            let picture = c.picture();
-            if picture != shown {
-                Canvas { px: &mut screen }.picture(&layout, &picture);
+            // As in the shell of the device.
+            let new = Some(c.stamp());
+            if new != stamp {
+                let picture = c.picture();
+                Canvas { px: &mut screen }.picture(&layout, &picture, &shown);
+                stamp = new;
                 shown = picture;
                 meter.draws += 1;
                 meter.draw = meter.draw.max(now() - ran);
             }
-            meter.add(ran - start);
+            meter.add(now() - start);
         }
     };
     for line in lines {

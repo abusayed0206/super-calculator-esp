@@ -150,6 +150,8 @@ impl Machine {
     pub fn run_micros(&mut self, micros: u32) {
         // A stalled window must not turn into a long catch-up.
         self.budget += micros.min(250_000) as i32 * board::MICRO;
+        // A save may have been loaded since the last run.
+        self.board.remap();
         while self.budget > 0 {
             if self.hold <= 0 {
                 if let Some((code, down)) = self.events.pop_front() {
@@ -157,22 +159,44 @@ impl Machine {
                     self.hold = KEY_MICROS * board::MICRO;
                 }
             }
+            let line = self.board.interrupt_line();
+            if self.cpu.asleep(line) {
+                let next_key = if self.events.is_empty() {
+                    i32::MAX
+                } else {
+                    self.hold
+                };
+                let slept = self.board.doze(self.budget.min(next_key));
+                self.budget -= slept;
+                self.hold = (self.hold - slept).max(0);
+            }
             let mut cycles = 0;
-            if self.board.interrupt_line() {
+            if line {
                 cycles = self.cpu.interrupt(&mut self.board);
             }
             if cycles == 0 {
                 cycles = self.cpu.step(&mut self.board);
             }
-            let spent = self.board.tick(cycles);
+            let spent = self.board.charge(cycles);
             self.budget -= spent;
             // Stops at zero, so that a long wait cannot overflow.
             self.hold = (self.hold - spent).max(0);
         }
+        self.board.settle();
     }
 
     pub fn size(&self) -> [usize; 2] {
         self.board.size()
+    }
+
+    /// Whether the LCD dot is dark.
+    pub fn dot(&self, x: usize, y: usize) -> bool {
+        self.board.pixel(x, y)
+    }
+
+    /// Changes whenever the display does.
+    pub fn stamp(&self) -> u32 {
+        self.board.stamp()
     }
 
     /// The LCD as RGBA pixels.

@@ -370,6 +370,12 @@ impl Machine {
         used
     }
 
+    /// Changes whenever the display does.
+    pub fn stamp(&self) -> u32 {
+        let cells = self.cells.iter();
+        cells.fold(0, |h: u32, cell| (h ^ cell).wrapping_mul(16_777_619))
+    }
+
     /// Pixel size of `frame`, twice the display window of the face.
     pub fn size(&self) -> [usize; 2] {
         [

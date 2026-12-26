@@ -342,6 +342,11 @@ impl Z80 {
         }
     }
 
+    /// Whether it only waits, with the state of the interrupt line.
+    pub fn asleep(&self, line: bool) -> bool {
+        self.halted && !self.delay && !(line && self.iff1)
+    }
+
     /// Runs one instruction and returns its T-states.
     pub fn step(&mut self, bus: &mut impl Bus) -> u32 {
         self.delay = false;

@@ -200,6 +200,14 @@ pub struct Board {
     timers: [Timer; 3],
     /// Units since the start.
     time: u64,
+    /// Units that the timers have not seen yet, and how many they can wait before one is due.
+    owed: i32,
+    quiet: i32,
+    /// Memory kind and start of each bank, valid while `mapped`.
+    banks: [(bool, usize); 4],
+    mapped: bool,
+    /// No small RAM windows are in the upper banks.
+    plain: bool,
     clock_control: u8,
     clock_set: u32,
     clock_base: u32,
@@ -255,6 +263,11 @@ impl Board {
             phase: [0, -period / 4],
             timers: [Timer::default(); 3],
             time: 0,
+            owed: 0,
+            quiet: 0,
+            banks: [(false, 0); 4],
+            mapped: false,
+            plain: false,
             clock_control: 0,
             clock_set: 0,
             clock_base: 0,
@@ -341,9 +354,49 @@ impl Board {
     }
 
     /// Advances the peripherals by CPU cycles and returns the units they took.
+    #[cfg(test)]
     pub fn tick(&mut self, cycles: u32) -> i32 {
+        let spent = self.charge(cycles);
+        self.settle();
+        spent
+    }
+
+    /// Notes CPU cycles, and lets the timers see them when one is due. Returns the units.
+    pub fn charge(&mut self, cycles: u32) -> i32 {
+        let spent = (cycles * self.unit()) as i32;
+        self.owed += spent;
+        if self.owed >= self.quiet {
+            self.settle();
+        }
+        spent
+    }
+
+    /// Lets the processor sleep for up to `limit` units, in halts of four cycles, but not until
+    /// a timer is due. Returns the units.
+    pub fn doze(&mut self, limit: i32) -> i32 {
+        let halt = 4 * self.unit() as i32;
+        let units = (limit.min(self.quiet - self.owed) - 1).max(0) / halt * halt;
+        self.owed += units;
+        units
+    }
+
+    /// Brings the timers and the clock up to date.
+    pub fn settle(&mut self) {
+        let owed = core::mem::take(&mut self.owed);
+        self.advance(owed as u32);
         let unit = self.unit();
-        let spent = cycles * unit;
+        let phases = self.phase.iter().map(|phase| self.period - phase);
+        // A change of speed can shorten a period below what has already passed.
+        let timers = self
+            .timers
+            .iter()
+            .filter(|t| t.running)
+            .map(|t| (t.period(unit).saturating_sub(t.phase)).div_ceil(FINE) as i32);
+        self.quiet = phases.chain(timers).min().unwrap_or(0);
+    }
+
+    fn advance(&mut self, spent: u32) {
+        let unit = self.unit();
         self.time += u64::from(spent);
         for (i, phase) in self.phase.iter_mut().enumerate() {
             *phase += spent as i32;
@@ -368,7 +421,33 @@ impl Board {
                 }
             }
         }
-        spent as i32
+    }
+
+    /// Looks up the four banks again after a port or the boot page changed.
+    fn refresh(&mut self) {
+        self.banks = [0, 0x4000, 0x8000, 0xc000].map(|address| {
+            let (ram, page) = self.map(address);
+            (ram, page * PAGE)
+        });
+        self.plain = self.boot_map || self.remap == [0, 0];
+        self.mapped = true;
+    }
+
+    /// Forgets the banks, for a restored state.
+    pub fn remap(&mut self) {
+        self.mapped = false;
+        self.quiet = 0;
+    }
+
+    /// Changes whenever the display does.
+    pub fn stamp(&self) -> u32 {
+        let hash = |h: u32, b: u8| (h ^ u32::from(b)).wrapping_mul(16_777_619);
+        if self.chip() == Chip::Rom {
+            let dots = (0..64).flat_map(|y| (0..128).map(move |x| (x, y)));
+            return dots.fold(0, |h, (x, y)| hash(h, u8::from(self.pixel(x, y))));
+        }
+        let start = hash(u32::from(self.lcd.on), self.lcd.scroll);
+        self.lcd.ram.iter().fold(start, |h, b| hash(h, *b))
     }
 
     /// Flash page or, with the flag set, RAM page seen at an address.
@@ -527,11 +606,25 @@ impl Bus for Board {
         let bank = address >> 14;
         if self.booting && (bank == 1 || self.boot_map && bank == 2) && !self.map(address).0 {
             self.booting = false;
+            self.mapped = false;
         }
         self.read(address)
     }
 
     fn read(&mut self, address: u16) -> u8 {
+        if !self.mapped {
+            self.refresh();
+        }
+        let bank = usize::from(address >> 14);
+        if self.plain || bank < 2 {
+            let (ram, start) = self.banks[bank];
+            let index = start + usize::from(address) % PAGE;
+            if ram {
+                return self.ram[index];
+            } else if self.command != Command::AutoSelect {
+                return self.flash[index];
+            }
+        }
         let (ram, index) = self.resolve(address);
         if ram {
             self.ram[index]
@@ -550,6 +643,14 @@ impl Bus for Board {
     }
 
     fn write(&mut self, address: u16, value: u8) {
+        if !self.mapped {
+            self.refresh();
+        }
+        let bank = usize::from(address >> 14);
+        if let (true, (true, start)) = (self.plain, self.banks[bank]) {
+            self.ram[start + usize::from(address) % PAGE] = value;
+            return;
+        }
         let (ram, index) = self.resolve(address);
         if ram {
             self.ram[index] = value;
@@ -559,6 +660,7 @@ impl Bus for Board {
     }
 
     fn input(&mut self, port: u16) -> u8 {
+        self.settle();
         let port = port as u8;
         match self.chip() {
             Chip::Rom => return self.rom_input(port),
@@ -614,6 +716,9 @@ impl Bus for Board {
     }
 
     fn output(&mut self, port: u16, value: u8) {
+        self.settle();
+        // The port may change a timer or a bank.
+        self.remap();
         let port = port as u8;
         match self.chip() {
             Chip::Rom => return self.rom_output(port, value),
@@ -724,4 +829,4 @@ state::state!(Board {
     flash, ram, lcd, page_c, page_a, page_b, boot_map, booting, remap, unlocked, command, groups,
     keys, on_key, mask, pending, fast, period, phase, timers, time, clock_control, clock_set,
     clock_base, clock_from, ports,
-} skip { status });
+} skip { status, owed, quiet, banks, mapped, plain });

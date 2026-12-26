@@ -158,6 +158,22 @@ impl Calculator {
         }
     }
 
+    /// A number that changes whenever the picture does, much cheaper than the picture.
+    pub fn stamp(&self) -> u32 {
+        let hash = |h: u32, b: u8| (h ^ u32::from(b)).wrapping_mul(16_777_619);
+        match &self.machine {
+            Machine::Wiz(m) => {
+                let marks = m.indicators().fold(0, |h, (place, _)| hash(h, place as u8));
+                m.lcd().iter().fold(marks, |h, b| hash(h, *b))
+            }
+            Machine::Plus(m) => m.lcd().iter().fold(0, |h, b| hash(h, *b)),
+            Machine::Vintage(m) => m.stamp(),
+            Machine::Z80(m) => m.stamp(),
+            Machine::M68k(m) => m.stamp(),
+            Machine::Saturn(m) => m.stamp(),
+        }
+    }
+
     pub fn picture(&self) -> Picture {
         match &self.machine {
             Machine::Wiz(m) => {
@@ -188,8 +204,14 @@ impl Calculator {
             }
             // shortcut: these draw RGBA first; draw RGB565 directly if redraws are too slow.
             Machine::Vintage(m) => rgba(m.size(), &m.frame()),
-            Machine::Z80(m) => rgba(m.size(), &m.frame()),
-            Machine::M68k(m) => rgba(m.size(), &m.frame()),
+            Machine::Z80(m) => {
+                let colors = [[164, 176, 144], [28, 34, 40]];
+                dots(m.size(), colors, |x, y| m.dot(x, y))
+            }
+            Machine::M68k(m) => {
+                let colors = [[180, 196, 168], [28, 36, 28]];
+                dots(m.lcd(), colors, |x, y| m.pixel(x, y))
+            }
             Machine::Saturn(m) => rgba(m.size(), &m.frame()),
         }
     }
@@ -258,6 +280,19 @@ fn segments(dots: &[u8], programmable: bool) -> Picture {
         px,
         marks,
         status: Status::Inside,
+    }
+}
+
+fn dots([w, h]: [usize; 2], colors: [[u8; 3]; 2], dark: impl Fn(usize, usize) -> bool) -> Picture {
+    let colors = colors.map(rgb565);
+    let places = (0..h).flat_map(|y| (0..w).map(move |x| (x, y)));
+    Picture {
+        w,
+        h,
+        px: places
+            .map(|(x, y)| colors[usize::from(dark(x, y))])
+            .collect(),
+        ..Picture::default()
     }
 }
 

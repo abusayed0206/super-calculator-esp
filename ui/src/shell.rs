@@ -31,6 +31,8 @@ struct Open {
     layout: Layout,
     skin: Skin,
     shown: Picture,
+    /// Stamp of `shown`, or none when it must be drawn again.
+    stamp: Option<u32>,
     /// Index of the key under the finger.
     held: Option<usize>,
 }
@@ -96,6 +98,7 @@ impl<S: Storage> Shell<S> {
             layout,
             skin,
             shown: Picture::default(),
+            stamp: None,
             held: None,
         });
         self.stale = true;
@@ -140,7 +143,7 @@ impl<S: Storage> Shell<S> {
                     let (key, rect) = &open.layout.keys[index];
                     canvas.skin(&open.layout, &open.skin, *rect);
                     // A key can touch the display.
-                    open.shown = Picture::default();
+                    (open.shown, open.stamp) = (Picture::default(), None);
                     open.calculator.key(key.code, false)
                 }
                 _ => Ok(()),
@@ -169,9 +172,11 @@ impl<S: Storage> Shell<S> {
             self.redraw(canvas);
         }
         if let Some(open) = &mut self.open {
-            let picture = open.calculator.picture();
-            if picture != open.shown {
-                canvas.picture(&open.layout, &picture);
+            let stamp = Some(open.calculator.stamp());
+            if stamp != open.stamp {
+                let picture = open.calculator.picture();
+                canvas.picture(&open.layout, &picture, &open.shown);
+                open.stamp = stamp;
                 open.shown = picture;
                 drew = true;
             }
@@ -203,7 +208,7 @@ impl<S: Storage> Shell<S> {
             let x = WIDTH as i32 - 20 - 10 * name.chars().count() as i32;
             canvas.text(Rect { x, ..TOP }, name, 1, LIGHT);
             canvas.skin(&open.layout, &open.skin, open.layout.skin);
-            open.shown = Picture::default();
+            (open.shown, open.stamp) = (Picture::default(), None);
             if !self.message.is_empty() {
                 canvas.text(warning, &self.message, 1, ALARM);
             }

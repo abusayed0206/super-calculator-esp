@@ -175,7 +175,8 @@ impl<'b> Canvas<'b> {
         }
     }
 
-    pub fn picture(&mut self, layout: &Layout, picture: &Picture) {
+    /// Draws the display. Rows that look as in `old` keep their pixels.
+    pub fn picture(&mut self, layout: &Layout, picture: &Picture, old: &Picture) {
         let lcd = layout.lcd;
         let mut dots = lcd;
         let mut first_row = 0;
@@ -199,7 +200,7 @@ impl<'b> Canvas<'b> {
                 );
             }
         }
-        self.dots(dots, layout.turned, picture, first_row);
+        self.dots(dots, layout.turned, picture, old, first_row);
         if picture.status == Status::Above {
             let h = lcd.w * 45 / 1000;
             let bar = Rect {
@@ -220,7 +221,10 @@ impl<'b> Canvas<'b> {
 
     /// Scales the display. Each screen pixel mixes nine samples, so that all dots look alike
     /// although they do not cover a whole number of pixels.
-    fn dots(&mut self, r: Rect, turned: bool, picture: &Picture, first_row: usize) {
+    fn dots(&mut self, r: Rect, turned: bool, picture: &Picture, old: &Picture, first_row: usize) {
+        let known = old.px.len() == picture.px.len();
+        let same_line =
+            |at: usize| known && old.px[at..at + picture.w] == picture.px[at..at + picture.w];
         let (across, down) = if turned { (r.h, r.w) } else { (r.w, r.h) };
         let rows = picture.h - first_row;
         let sample =
@@ -233,6 +237,9 @@ impl<'b> Canvas<'b> {
             .collect();
         for dy in 0..down as usize {
             let line = &lines[dy * 3..dy * 3 + 3];
+            if line.iter().all(|&at| same_line(at)) {
+                continue;
+            }
             for dx in 0..across as usize {
                 let column = &columns[dx * 3..dx * 3 + 3];
                 let first = picture.px[line[0] + column[0]];

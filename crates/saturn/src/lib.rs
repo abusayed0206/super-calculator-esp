@@ -193,6 +193,15 @@ impl Machine {
         self.board.lcd().0
     }
 
+    /// Changes whenever the display does.
+    pub fn stamp(&self) -> u32 {
+        let (pixels, marks) = self.board.lcd();
+        let dots = pixels.iter().chain(&marks);
+        dots.fold(self.board.contrast().into(), |h: u32, dot| {
+            (h ^ u32::from(*dot)).wrapping_mul(16_777_619)
+        })
+    }
+
     /// Pixel size of `frame`: three times the LCD width, and the annunciator row above it.
     pub fn size(&self) -> [usize; 2] {
         [WIDTH, usize::from(self.display[3])]

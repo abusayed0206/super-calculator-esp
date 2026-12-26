@@ -270,6 +270,15 @@ impl Bus for Board {
     }
 
     fn read16(&mut self, address: u32) -> u16 {
+        // Words are aligned, so both bytes are in the same memory.
+        if let Some(i) = self.ram_offset(address) {
+            return u16::from_be_bytes([self.ram[i], self.ram[i + 1]]);
+        }
+        if self.command != 0x90 && !self.status {
+            if let Some(i) = self.flash_offset(address) {
+                return u16::from_be_bytes([self.flash[i], self.flash[i + 1]]);
+            }
+        }
         u16::from_be_bytes([self.read8(address), self.read8(address + 1)])
     }
 
@@ -422,10 +431,26 @@ impl Machine {
                     self.hold = self.hz / 1000 * KEY_MILLIS;
                 }
             }
+            if self.cpu.stopped && self.board.pending == 0 && !self.board.stop {
+                self.doze();
+            }
             let used = self.step();
             self.budget -= used as i32;
             self.hold = self.hold.saturating_sub(used);
         }
+    }
+
+    /// Skips the steps of four cycles in which a stopped processor only waits, up to the one
+    /// that brings the next tick, a key or the end of this run.
+    fn doze(&mut self) {
+        let mut cycles = (TICK - self.tick).min(self.budget as u32);
+        if !self.events.is_empty() {
+            cycles = cycles.min(self.hold);
+        }
+        let skipped = cycles.saturating_sub(1) / 4 * 4;
+        self.tick += skipped;
+        self.budget -= skipped as i32;
+        self.hold = self.hold.saturating_sub(skipped);
     }
 
     fn step(&mut self) -> u32 {
@@ -459,12 +484,31 @@ impl Machine {
         [self.lcd[0] * SCALE, self.lcd[1] * SCALE]
     }
 
-    /// Whether the LCD pixel is dark.
-    fn pixel(&self, x: usize, y: usize) -> bool {
+    /// Dots of the LCD.
+    pub fn lcd(&self) -> [usize; 2] {
+        self.lcd
+    }
+
+    /// Changes whenever the display does.
+    pub fn stamp(&self) -> u32 {
+        let [width, height] = self.lcd;
+        let dots = (0..height).flat_map(|y| (0..width / 8).map(move |x| (x, y)));
+        dots.fold(u32::from(self.board.io2[0x1d] & 2), |h, (x, y)| {
+            (h ^ u32::from(self.board.ram[self.lcd_byte(x, y)])).wrapping_mul(16_777_619)
+        })
+    }
+
+    /// Place in RAM of eight dots.
+    fn lcd_byte(&self, x: usize, y: usize) -> usize {
         // AMS keeps 30 byte lines on every model.
         let line = (64 - usize::from(self.board.io[0x12] & 63)) * 2;
         let start = 0x4c00 + 0x1000 * usize::from(self.board.io2[0x17] & 3);
-        let byte = self.board.ram[(start + y * line + x / 8) & (RAM - 1)];
+        (start + y * line + x) & (RAM - 1)
+    }
+
+    /// Whether the LCD pixel is dark.
+    pub fn pixel(&self, x: usize, y: usize) -> bool {
+        let byte = self.board.ram[self.lcd_byte(x / 8, y)];
         self.board.io2[0x1d] & 2 != 0 && byte & 0x80 >> (x % 8) != 0
     }
 
