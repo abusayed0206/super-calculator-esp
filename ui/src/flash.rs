@@ -178,17 +178,17 @@ mod tests {
     struct Ram(Vec<u8>);
     impl Nor for Ram {
         fn read(&mut self, at: u32, data: &mut [u8]) -> Result<(), String> {
-            assert_eq!(at % 4, 0);
+            assert!(at.is_multiple_of(4));
             data.copy_from_slice(&self.0[at as usize..][..data.len()]);
             Ok(())
         }
         fn erase(&mut self, at: u32, length: u32) -> Result<(), String> {
-            assert_eq!((at % SECTOR, length % SECTOR), (0, 0));
+            assert!(at.is_multiple_of(SECTOR) && length.is_multiple_of(SECTOR));
             self.0[at as usize..][..length as usize].fill(0xff);
             Ok(())
         }
         fn write(&mut self, at: u32, data: &[u8]) -> Result<(), String> {
-            assert_eq!((at % 4, data.len() % 4), (0, 0));
+            assert!(at.is_multiple_of(4) && data.len().is_multiple_of(4));
             for (old, new) in self.0[at as usize..].iter_mut().zip(data) {
                 *old &= new;
             }
@@ -201,7 +201,7 @@ mod tests {
         let mut end = SAVES;
         for model in &MODELS {
             assert_eq!(slots(model.id), end);
-            assert!(model.id.len() < 32 && room(model.id) % SECTOR == 0);
+            assert!(model.id.len() < 32 && room(model.id).is_multiple_of(SECTOR));
             end += 2 * room(model.id);
         }
         assert!(end <= END, "{end:x}");

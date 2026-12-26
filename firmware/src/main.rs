@@ -182,7 +182,7 @@ async fn main(_spawner: Spawner) {
     let mut battery_pin = converter
         .enable_pin_with_cal::<_, AdcCalCurve<ADC1>>(p.GPIO20, Attenuation::_11dB)
         .expect("battery pin");
-    let mut converter = Adc::new(p.ADC1, converter);
+    let mut converter = Adc::new(p.ADC1, converter).expect("battery converter");
     let mut battery = move || {
         let sum: u32 = (0..16)
             .map(|_| u32::from(converter.read_blocking(&mut battery_pin).unwrap_or(0)))
