@@ -10,7 +10,7 @@
 [![Chip: ESP32-P4](https://img.shields.io/badge/chip-ESP32--P4_rev_3-e7352c)](docs/build.md#what-you-get)
 [![Rust: no_std](https://img.shields.io/badge/Rust-no__std-b7410e)](firmware)
 
-**[Website: super-calculator.sayed.app](https://super-calculator.sayed.app)** · [Desktop and browser version](https://github.com/abusayed0206/super-calculator-lite)
+**[Website: super-calculator.sayed.app](https://super-calculator.sayed.app/#handheld)** · [Desktop and browser version](https://github.com/abusayed0206/super-calculator-lite)
 
 [Calculators](#calculators) · [Build one](#build-one) · [Try it on Windows](#simulator) · [Tests](#tests) · [Documents](#documents)
 

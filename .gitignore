@@ -1,8 +1,6 @@
 target/
 # Calculator software never belongs in this repository.
 /roms
-/roms/
-/sd/
 # The simulator and its saves.
 /app/
 *.bin

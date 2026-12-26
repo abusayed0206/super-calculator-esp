@@ -45,8 +45,8 @@ cargo build --release --target riscv32imafc-unknown-none-elf -p ui # still no_st
 - The emulator crates are named `*-machine` (`ti-z80-machine`, `saturn-machine`, ...). Some of their tests
   need ROMs of models that are not used here, so CI skips those by name; see `ci.yml`.
 - ROMs are `<id>/guest.bin` and `<id>/face.png` in `SUPERCALC_ROMS`. Without it, `tools/ci.sh` looks in
-  `../super-calculator/roms`, but the tests look in `roms/` here. The tests in
-  `crates/` ignore the variable and always use `roms/`.
+  `../super-calculator/roms`, but the tests look in `roms/` here. The tests in `crates/`
+  ignore the variable and always use `roms/`.
 
 ## Architecture
 
@@ -63,8 +63,8 @@ crates/*  ->  calc-core  ->  ui  ->  firmware   (board)
   and `load`. Time is always passed in, never read from a clock. `models.rs` is the list of calculators,
   with skin geometry and keys.
 - **`ui`**: `Shell` is the whole device: menu, touch, drawing, battery level and autosave. The hosts
-  supply a `Storage` and call `touch` and `tick`; the firmware adds the battery level and the buttons. Behaviour belongs here, not in a host, so that the PC
-  tests cover it.
+  supply a `Storage` and call `touch` and `tick`; the firmware adds the battery level and the buttons.
+  Behaviour belongs here, not in a host, so that the PC tests cover it.
 - **`firmware`**: only what is specific to the board: display, touch chip, buttons, battery and flash access.
 - **`checks`**: taps the keys of each skin through the real `Shell`, with the flash memory imitated in RAM
   (`Ram`), including power cuts during a save. Expected results are in `cases.rs`.
