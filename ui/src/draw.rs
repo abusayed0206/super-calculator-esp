@@ -222,9 +222,6 @@ impl<'b> Canvas<'b> {
     /// Scales the display. Each screen pixel mixes nine samples, so that all dots look alike
     /// although they do not cover a whole number of pixels.
     fn dots(&mut self, r: Rect, turned: bool, picture: &Picture, old: &Picture, first_row: usize) {
-        let known = old.px.len() == picture.px.len();
-        let same_line =
-            |at: usize| known && old.px[at..at + picture.w] == picture.px[at..at + picture.w];
         let (across, down) = if turned { (r.h, r.w) } else { (r.w, r.h) };
         let rows = picture.h - first_row;
         let sample =
@@ -232,38 +229,37 @@ impl<'b> Canvas<'b> {
         let columns: Vec<usize> = (0..across * 3)
             .map(|i| sample(i, across, picture.w))
             .collect();
-        let lines: Vec<usize> = (0..down * 3)
-            .map(|i| (first_row + sample(i, down, rows)) * picture.w)
+        let row = |y: usize| &picture.px[y * picture.w..][..picture.w];
+        // The first of the equal rows above each row, itself included, and whether it is new.
+        let known = old.px.len() == picture.px.len();
+        let mut like: Vec<usize> = Vec::with_capacity(picture.h);
+        for y in 0..picture.h {
+            let same = y > 0 && row(y) == row(y - 1);
+            like.push(if same { like[y - 1] } else { y });
+        }
+        let new: Vec<bool> = (0..picture.h)
+            .map(|y| !known || old.px[y * picture.w..][..picture.w] != *row(y))
             .collect();
-        for dy in 0..down as usize {
-            let line = &lines[dy * 3..dy * 3 + 3];
-            if line.iter().all(|&at| same_line(at)) {
+        let mut drawn = [usize::MAX; 3];
+        let mut line = alloc::vec![0u16; across as usize];
+        for dy in 0..down {
+            let from: [usize; 3] =
+                core::array::from_fn(|i| first_row + sample(dy * 3 + i as i32, down, rows));
+            if !from.iter().any(|&y| new[y]) {
                 continue;
             }
-            for dx in 0..across as usize {
-                let column = &columns[dx * 3..dx * 3 + 3];
-                let first = picture.px[line[0] + column[0]];
-                let (mut red, mut green, mut blue, mut same) = (0u32, 0u32, 0u32, true);
-                for &l in line {
-                    for &c in column {
-                        let px = picture.px[l + c];
-                        same &= px == first;
-                        red += u32::from(px >> 11);
-                        green += u32::from(px >> 5 & 63);
-                        blue += u32::from(px & 31);
-                    }
+            let lines = from.map(|y| like[y]);
+            if lines != drawn {
+                drawn = lines;
+                mix(&mut line, &columns, lines.map(row));
+            }
+            if turned {
+                for (dx, px) in line.iter().enumerate() {
+                    self.set(r.x + r.w - 1 - dy, r.y + dx as i32, *px);
                 }
-                let px = if same {
-                    first
-                } else {
-                    (((red / 9) << 11) | ((green / 9) << 5) | (blue / 9)) as u16
-                };
-                let (x, y) = if turned {
-                    (r.w - 1 - dy as i32, dx as i32)
-                } else {
-                    (dx as i32, dy as i32)
-                };
-                self.set(r.x + x, r.y + y, px);
+            } else {
+                let at = (r.y + dy) as usize * WIDTH + r.x as usize;
+                self.px[at..at + line.len()].copy_from_slice(&line);
             }
         }
     }
@@ -349,5 +345,27 @@ impl<'b> Canvas<'b> {
             }
         }
         side
+    }
+}
+
+/// One screen line from the three display rows it covers.
+fn mix(line: &mut [u16], columns: &[usize], rows: [&[u16]; 3]) {
+    let one_row = core::ptr::eq(rows[0], rows[2]);
+    for (px, column) in line.iter_mut().zip(columns.as_chunks::<3>().0) {
+        let first = rows[0][column[0]];
+        if one_row && column[0] == column[2] {
+            *px = first;
+            continue;
+        }
+        let (mut red, mut green, mut blue) = (0u32, 0u32, 0u32);
+        for row in rows {
+            for &c in column {
+                let px = u32::from(row[c]);
+                red += px >> 11;
+                green += (px >> 5) & 63;
+                blue += px & 31;
+            }
+        }
+        *px = (((red / 9) << 11) | ((green / 9) << 5) | (blue / 9)) as u16;
     }
 }

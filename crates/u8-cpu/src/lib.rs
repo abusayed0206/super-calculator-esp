@@ -14,6 +14,10 @@ use alloc::{format, string::String};
 /// Memory interface used by the CPU core. Addresses are linear 20-bit values.
 pub trait Bus {
     fn read_code(&mut self, addr: u32) -> u8;
+    /// The instruction word at an even address.
+    fn read_code_word(&mut self, addr: u32) -> u16 {
+        u16::from_le_bytes([self.read_code(addr), self.read_code(addr + 1)])
+    }
     fn read_data(&mut self, addr: u32) -> u8;
     fn write_data(&mut self, addr: u32, value: u8);
 }
@@ -647,7 +651,7 @@ impl Cpu {
 
     fn code_word(&self, bus: &mut impl Bus, csr: u8, pc: u16) -> u16 {
         let addr = ((csr as u32) << 16) | ((pc & 0xfffe) as u32);
-        u16::from_le_bytes([bus.read_code(addr), bus.read_code(addr + 1)])
+        bus.read_code_word(addr)
     }
 
     fn fetch_word(&mut self, bus: &mut impl Bus) -> u16 {

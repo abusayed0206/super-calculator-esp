@@ -3,6 +3,10 @@
 pub trait Bus {
     fn read8(&mut self, address: u32) -> u8;
     fn read16(&mut self, address: u32) -> u16;
+    /// The instruction word at an even address.
+    fn fetch16(&mut self, address: u32) -> u16 {
+        self.read16(address)
+    }
     fn write8(&mut self, address: u32, value: u8);
     fn write16(&mut self, address: u32, value: u16);
 }
@@ -134,7 +138,13 @@ impl Cpu {
     }
 
     fn fetch(&mut self, bus: &mut impl Bus) -> u16 {
-        let word = self.read(bus, self.pc, 2) as u16;
+        let word = if self.pc & 1 == 0 {
+            self.cycles += 4;
+            bus.fetch16(self.pc & 0xff_ffff)
+        } else {
+            // An address error.
+            self.read(bus, self.pc, 2) as u16
+        };
         self.pc = self.pc.wrapping_add(2);
         word
     }

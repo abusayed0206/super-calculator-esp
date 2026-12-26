@@ -183,6 +183,8 @@ extern "C" fn rust_main() -> ! {
     let mut screen = vec![0u16; WIDTH * HEIGHT];
     let mut shown = Picture::default();
     let mut stamp = None;
+    // Drawing happens in every second tick at most.
+    let mut odd = false;
     let mut meter = Meter::new();
     let mut run = |c: &mut Calculator, meter: &mut Meter, millis: u32| {
         for _ in 0..(millis * 1000).div_ceil(TICK) {
@@ -190,7 +192,8 @@ extern "C" fn rust_main() -> ! {
             c.run(TICK).unwrap();
             let ran = now();
             // As in the shell of the device.
-            let new = Some(c.stamp());
+            odd = !odd;
+            let new = if odd { Some(c.stamp()) } else { stamp };
             if new != stamp {
                 let picture = c.picture();
                 Canvas { px: &mut screen }.picture(&layout, &picture, &shown);

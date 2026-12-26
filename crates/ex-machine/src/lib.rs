@@ -535,6 +535,8 @@ pub struct Machine {
     interrupt_enable: u16,
     interrupt_pending: u16,
     active_interrupts: [bool; 64],
+    /// Whether one of them can be set. Found again at the start of each run.
+    any_active: bool,
     timer: Timer,
     /// Host time since any fixed start.
     deadline: Option<Duration>,
@@ -666,6 +668,7 @@ impl Machine {
             interrupt_enable: 0,
             interrupt_pending: 0,
             active_interrupts: [false; 64],
+            any_active: false,
             timer: Timer::default(),
             deadline: None,
             key_queue: VecDeque::new(),
@@ -706,7 +709,7 @@ impl Machine {
     /// returns their number. It does the same as `run_steps`, without asking them every time.
     fn quiet_steps(&mut self, limit: usize) -> Result<usize, String> {
         if self.timer.raise_required
-            || self.active_interrupts.contains(&true)
+            || self.any_active
             || self.physical && !self.key_queue.is_empty()
         {
             return Ok(0);
@@ -765,6 +768,7 @@ impl Machine {
 
     fn run_steps(&mut self, steps: usize, now: Option<Duration>) -> Result<(), String> {
         let physical = self.physical;
+        self.any_active = self.active_interrupts.contains(&true);
         let mut left = steps;
         while left > 0 {
             if !self.ti {
@@ -856,6 +860,7 @@ impl Machine {
         }
         if rows & self.ram[0xf042] & self.ram[0xf040] != 0 && self.interrupt_enabled(5) {
             self.active_interrupts[5] = true;
+            self.any_active = true;
         }
         self.ram[0xf040] = !rows;
     }
@@ -1045,6 +1050,7 @@ impl Machine {
         self.deadline = None;
         self.interrupt_pending |= MAILBOX_WAKE_IRQ_BIT;
         self.active_interrupts[MAILBOX_WAKE_IRQ_INDEX] = true;
+        self.any_active = true;
         self.run_mode = RunMode::Run;
     }
 
@@ -1058,6 +1064,9 @@ impl Machine {
     }
 
     fn accept_interrupt(&mut self) {
+        if !self.any_active {
+            return;
+        }
         let Some(index) = self.active_interrupts[5..]
             .iter()
             .position(|active| *active)
@@ -1071,6 +1080,7 @@ impl Machine {
         }
 
         self.active_interrupts[index] = false;
+        self.any_active = self.active_interrupts.contains(&true);
         let bit = 1u16 << (index - 4);
         if self.interrupt_enabled(index) {
             self.interrupt_pending |= bit;
@@ -1090,6 +1100,7 @@ impl Machine {
         );
         if succeeded {
             self.active_interrupts[TIMER_IRQ_INDEX] = true;
+            self.any_active = true;
         }
         succeeded
     }
@@ -1308,6 +1319,14 @@ impl<'a> MachineBus<'a> {
 }
 
 impl Bus for MachineBus<'_> {
+    fn read_code_word(&mut self, addr: u32) -> u16 {
+        // The part above 0x80000 is flash on the fx-5800P.
+        match self.rom.get(addr as usize..addr as usize + 2) {
+            Some(word) if addr < 0x80000 => u16::from_le_bytes([word[0], word[1]]),
+            _ => u16::from_le_bytes([self.read_code(addr), self.read_code(addr + 1)]),
+        }
+    }
+
     fn read_code(&mut self, addr: u32) -> u8 {
         if let (0x80000..=0xfffff, Some(flash)) = (addr, &self.flash) {
             return flash.code(addr);
@@ -1316,6 +1335,10 @@ impl Bus for MachineBus<'_> {
     }
 
     fn read_data(&mut self, addr: u32) -> u8 {
+        // Plain RAM on every model, and by far the most used.
+        if let 0xd000..=0xefff = addr {
+            return self.ram[addr as usize];
+        }
         if self.ti {
             match addr {
                 0xf00e => return self.ram[0xf00e] | 1,
@@ -1379,6 +1402,10 @@ impl Bus for MachineBus<'_> {
     }
 
     fn write_data(&mut self, addr: u32, value: u8) {
+        if let 0xd000..=0xefff = addr {
+            self.ram[addr as usize] = value;
+            return;
+        }
         if self.ti {
             if (0xb000..=0xffff).contains(&addr) {
                 self.ram[addr as usize] = value;
@@ -1552,7 +1579,7 @@ state::state!(Machine {
     cpu, flash, ram, screen, lcd, interrupt_enable, interrupt_pending, active_interrupts, timer,
     key_queue, scan_ticks, run_mode, stpacp, stpacp_last, stop_acceptor_enabled, screen_mode,
     screen_range, screen_contrast, ti_key, ti_wait, ti_steps, ti_lcd_addr,
-} skip { rom, deadline, physical, ti });
+} skip { rom, deadline, physical, ti, any_active });
 
 #[cfg(test)]
 mod tests {

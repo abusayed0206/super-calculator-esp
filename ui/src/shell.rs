@@ -16,6 +16,8 @@ const TOP: Rect = Rect {
     w: WIDTH as i32,
     h: BAR as i32,
 };
+/// The display is drawn at most this often, about 30 times a second.
+const REDRAW: u32 = 32_000;
 const ROW: i32 = ((HEIGHT - BAR) / MODELS.len()) as i32;
 
 /// The memory card, or a folder on the PC.
@@ -33,6 +35,8 @@ struct Open {
     shown: Picture,
     /// Stamp of `shown`, or none when it must be drawn again.
     stamp: Option<u32>,
+    /// Microseconds until the display may be drawn again.
+    rest: u32,
     /// Index of the key under the finger.
     held: Option<usize>,
 }
@@ -99,6 +103,7 @@ impl<S: Storage> Shell<S> {
             skin,
             shown: Picture::default(),
             stamp: None,
+            rest: 0,
             held: None,
         });
         self.stale = true;
@@ -172,8 +177,11 @@ impl<S: Storage> Shell<S> {
             self.redraw(canvas);
         }
         if let Some(open) = &mut self.open {
-            let stamp = Some(open.calculator.stamp());
-            if stamp != open.stamp {
+            open.rest = open.rest.saturating_sub(micros);
+            let due = open.rest == 0 || open.stamp.is_none();
+            let stamp = due.then(|| open.calculator.stamp());
+            if due && stamp != open.stamp {
+                open.rest = REDRAW;
                 let picture = open.calculator.picture();
                 canvas.picture(&open.layout, &picture, &open.shown);
                 open.stamp = stamp;

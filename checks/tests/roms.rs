@@ -81,7 +81,7 @@ impl Bench {
             // Drawing every frame would take most of the time, so only the last one is drawn.
             self.shell.calculator().ok_or("closed")?.run(16_000)?;
         }
-        self.shell.tick(1000, &mut Canvas { px: &mut self.px });
+        self.shell.tick(40_000, &mut Canvas { px: &mut self.px });
         self.alive()
     }
 

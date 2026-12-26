@@ -193,6 +193,12 @@ impl Board {
         self.io2[0x1f] & 6 != 4
     }
 
+    /// Whether a waiting interrupt ends the low power state. Port 5 picks which levels do; ON
+    /// always does.
+    fn wakes(&self) -> bool {
+        self.pending >= 1 << 6 || self.pending & (self.io[5] << 1) != 0
+    }
+
     fn raise(&mut self, level: u8) {
         self.pending |= 1 << level;
     }
@@ -267,6 +273,19 @@ impl Bus for Board {
                 _ => 0x14,
             }
         }
+    }
+
+    fn fetch16(&mut self, address: u32) -> u16 {
+        // Nearly all code runs from flash.
+        let i = address.wrapping_sub(self.base) as usize;
+        if self.command != 0x90 && !self.status {
+            if let Some(&[high, low]) = self.flash.get(i..).and_then(|f| f.first_chunk()) {
+                if self.ram_offset(address).is_none() {
+                    return u16::from_be_bytes([high, low]);
+                }
+            }
+        }
+        self.read16(address)
     }
 
     fn read16(&mut self, address: u32) -> u16 {
@@ -431,7 +450,7 @@ impl Machine {
                     self.hold = self.hz / 1000 * KEY_MILLIS;
                 }
             }
-            if self.cpu.stopped && self.board.pending == 0 && !self.board.stop {
+            if self.cpu.stopped && !self.board.stop && !self.board.wakes() {
                 self.doze();
             }
             let used = self.step();
@@ -463,8 +482,7 @@ impl Machine {
         }
         if b.pending != 0 {
             let level = 7 - b.pending.leading_zeros() as u8;
-            // Port 5 picks which levels end the low power state; ON always does.
-            if !cpu.stopped || level >= 6 || b.pending & (b.io[5] << 1) != 0 {
+            if !cpu.stopped || b.wakes() {
                 cpu.stopped = false;
                 if cpu.interrupt(b, level) {
                     b.pending &= !(1 << level);
