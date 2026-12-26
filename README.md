@@ -1,19 +1,42 @@
+<div align="center">
+
+<img src="docs/media/logo.png" width="112" alt="">
+
 # Super Calculator ESP
 
-Handheld version of [Super Calculator](https://github.com/abusayed0206/super-calculator-lite)
-for the Waveshare ESP32-P4-WIFI6-Touch-LCD-7: 19 calculators on a 720 x 1280 touchscreen.
+**Nineteen classic and modern calculators in one handheld with a 7 inch touchscreen.**
 
-| Path | Contents |
-|---|---|
-| `calc-core/` | One interface over all emulators, the model list and the save format |
-| `ui/` | Menu, skins, display and touch. The firmware and the PC tests share it |
-| `checks/` | PC tests with real ROMs, and the conversion of skins |
-| `simulator/` | The handheld in a Windows window, with the mouse as the finger |
-| `firmware/` | The program for the board. It runs in an emulator, but never ran on a real board |
-| `tools/board/` | The emulated board that the tests use: [what it can and cannot show](docs/simulation.md) |
-| `speed/` | Counts instructions on an emulated RISC-V processor |
-| `crates/` | Emulators, ported to `no_std` |
-| `docs/` | [Developer guide](docs/guide.md), [results](docs/results.md) and [research](docs/research/which-calculators-to-keep.md) |
+[![Licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-blue)](LICENSE)
+[![Chip: ESP32-P4](https://img.shields.io/badge/chip-ESP32--P4_rev_3-e7352c)](docs/build.md#the-right-board)
+[![Rust: no_std](https://img.shields.io/badge/Rust-no__std-b7410e)](firmware)
+
+**[Website: super-calculator.sayed.app](https://super-calculator.sayed.app)** · [Desktop and browser version](https://github.com/abusayed0206/super-calculator-lite)
+
+[Calculators](#calculators) · [Build one](#build-one) · [Try it on Windows](#simulator) · [Tests](#tests) · [Documents](#documents)
+
+<img src="docs/media/preview.webp" width="820" alt="The handheld's screen three times: the menu with 19 calculators, the Casio fx-991EX showing 7 times 8 equals 56, and the TI-84 Plus showing a parabola">
+
+*Drawn by the real firmware on an emulated board*
+
+</div>
+
+Super Calculator ESP turns a Waveshare ESP32-P4 board into a collection of calculators from Casio,
+Texas Instruments, HP and Sinclair that fits in your hands. It emulates the processor of each one, so it runs the original
+software: the same menus, the same answers and the same quirks.
+
+- **Touch the real keypad.** Every calculator fills the 720 x 1280 screen with its own keys.
+- **It remembers.** Each calculator saves itself five seconds after the last key, so you can simply
+  switch the power off.
+- **Written in Rust** without an operating system.
+
+> [!IMPORTANT]
+> **It has not run on a real board yet**, only in Espressif's emulator. And this repository contains no
+> calculator software: you have to supply a ROM image for each calculator yourself.
+> [How to get one](https://github.com/abusayed0206/super-calculator-lite#about-the-roms)
+
+| fx-991CW | TI-89 Titanium | HP 48GX | TI-59 | Sinclair Scientific |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/media/fx-991cw.webp" width="150" alt="Casio fx-991CW with a calculation"> | <img src="docs/media/ti-89-titanium.webp" width="150" alt="TI-89 Titanium showing a parabola"> | <img src="docs/media/hp-48gx.webp" width="150" alt="HP 48GX showing a parabola"> | <img src="docs/media/ti-59.webp" width="150" alt="TI-59 with its red LED display"> | <img src="docs/media/sinclair-scientific.webp" width="150" alt="Sinclair Scientific with its red LED display"> |
 
 ## Calculators
 
@@ -25,21 +48,19 @@ One version of each. A slash joins two names that differ only in the solar cell.
 - **HP:** HP 48GX, HP 49G, HP-41CX, HP-12C, HP-15C, HP-16C, HP-35
 - **Sinclair:** Scientific
 
-## Tests
+## Build one
 
-ROMs never belong in this repository. `SUPERCALC_ROMS` names a folder that holds `<id>/guest.bin`
-and `<id>/face.png`; without it, `../super-calculator/roms` is used.
+**[The build guide](docs/build.md)** covers it step by step: what to buy, the power switch, two optional
+buttons, the battery, the memory card and how to put the software on the board.
 
-```sh
-tools/ci.sh
-```
+| Part | Price |
+|---|---:|
+| Waveshare ESP32-P4-WIFI6-Touch-LCD-7, 720 x 1280, chip revision 3 | about 90 to 102 € |
+| microSD card, 8 to 32 GB | about 5 to 10 € |
+| Protected LiPo battery, 3.7 V, 3000 mAh or more | about 10 € |
+| Two push buttons | about 5 € |
 
-builds and tests the pushed commit on GitHub: the firmware, the 19 calculators and their speed. The
-ROMs go there encrypted through a temporary Cloudflare tunnel, and the run is deleted afterwards.
-The log and pictures of the device screen come back to `target/ci`, and the simulator to `app/`. It needs `gh`, `cloudflared`,
-`openssl` and Python.
-
-On a PC: `cargo test --release -p checks -- --include-ignored`
+The board already has a power switch, a battery charger and the card slot.
 
 ## Simulator
 
@@ -52,13 +73,47 @@ ROMs in `SUPERCALC_ROMS`, or in a `roms` or `super-calculator/roms` folder next 
 - A crash is written to `app/errors.txt`.
 - A PC is much faster than the board, so this says nothing about speed.
 
-## On the board
+## Tests
 
-1. Format a microSD card as FAT32 and write its files:
-   `cargo run --release -p checks --bin card -- <card folder>`
-2. In `firmware/`, with [espflash](https://github.com/esp-rs/espflash) installed: `cargo run --release`
+ROMs never belong in this repository. `SUPERCALC_ROMS` names a folder that holds `<id>/guest.bin`
+and `<id>/face.png`; without it, `../super-calculator/roms` is used.
 
-Needs Rust 1.100 or later and an ESP32-P4 of revision 3.0 or later.
+```sh
+tools/ci.sh
+```
+
+builds and tests the pushed commit on GitHub: the 19 calculators, their speed, and the firmware on an
+emulated board. The ROMs go there encrypted through a temporary Cloudflare tunnel, and the run is
+deleted afterwards. It needs `gh`, `cloudflared`, `openssl` and Python. This comes back:
+
+| Folder | Files |
+|---|---|
+| `app/` | `firmware.bin` for the board, `card.exe` for the memory card, `simulator.exe` for Windows |
+| `target/ci/` | The log, and pictures of the PC tests and the emulated board |
+
+## Documents
+
+| Document | About |
+|---|---|
+| [Build guide](docs/build.md) | Buying, wiring and setting up the handheld |
+| [Results](docs/results.md) | What was tested, speed and known gaps |
+| [Can the board be simulated?](docs/simulation.md) | What the emulated board can and cannot show |
+| [Which calculators to keep](docs/research/which-calculators-to-keep.md) | Why these 19 |
+| [Developer guide](docs/guide.md) | The original plan |
+
+## What is in this repository
+
+| Path | Contents |
+|---|---|
+| `calc-core/` | One interface over all emulators, the model list and the save format |
+| `ui/` | Menu, skins, display and touch. The firmware and the PC tests share it |
+| `checks/` | PC tests with real ROMs, and the conversion of skins |
+| `simulator/` | The handheld in a Windows window, with the mouse as the finger |
+| `firmware/` | The program for the board. It runs in an emulator, but never ran on a real board |
+| `tools/board/` | The emulated board that the tests use: [what it can and cannot show](docs/simulation.md) |
+| `speed/` | Counts instructions on an emulated RISC-V processor |
+| `crates/` | Emulators, ported to `no_std` |
+| `docs/` | The documents above |
 
 ## Origin of the emulators
 
@@ -70,3 +125,8 @@ Changes here: `no_std`, and whole-number timing in `ti-z80`, `ti-68k`, `saturn` 
 Saves are not compatible with the desktop app.
 
 GPL-3.0-or-later, like the original. Credits are in the README of super-calculator-lite.
+
+This is an independent project. It is not affiliated with or endorsed by Casio, HP, Texas Instruments,
+Sinclair, Waveshare or Espressif. Product names, logos and the calculator designs in the pictures belong to
+their owners and are shown only to say which calculators the handheld emulates. If something here belongs to
+you and should not be here, please open an issue.

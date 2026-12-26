@@ -17,7 +17,8 @@ at commit `0d95932`. **Nothing has run on a real board yet.**
 
 Each calculator is opened from the menu with a simulated finger. It must calculate correctly, show
 an error for a division by zero, keep its memory after closing, fall back to the older save when
-the newer one is cut in half, and survive every key. The TI-84 Plus, TI-89 Titanium and HP 48GX
+the newer one is cut in half, lose nothing when the power is cut six seconds after a key, and survive
+every key. The TI-84 Plus, TI-89 Titanium and HP 48GX
 also draw a parabola. The tests that came with the emulators pass for these models too.
 
 ## Simulator
@@ -111,7 +112,8 @@ depends on it the most.
 ## Emulated board
 
 The firmware ran for three minutes of chip time in Espressif's emulator. It opened, drew and saved
-all 19 calculators, and the fx-991EX came back with exactly the same picture. Two parts of esp-hal
+all 19 calculators, and the fx-991EX came back with exactly the same picture. The optional menu and
+screen buttons work there too. Two parts of esp-hal
 had to be changed for the emulator: see [simulation.md](simulation.md).
 
 ## Decisions that differ from the guide
@@ -125,6 +127,6 @@ had to be changed for the emulator: see [simulation.md](simulation.md).
 ## Known gaps
 
 - The skin of the TI-30X Prio says "TI-30X Plus".
-- Sleep, battery and backlight dimming are not written.
+- Real sleep and brightness are not written. The screen button only turns the light off.
 - The firmware uses one of the two cores.
-- Saves are written only when returning to the menu, not after a pause or on low battery.
+- The battery level is not shown, although the board can measure it on `GPIO20`.

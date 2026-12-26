@@ -56,9 +56,10 @@ for name in screens board; do
     openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -in "$work/$name/$name.enc" | tar xz -C "$out"
   fi
 done
-if gh run download "$run" -n simulator -D "$work/app" 2>/dev/null; then
-  mkdir -p app
-  cp "$work/app/simulator.exe" app/ || echo "Close the simulator, then copy it again"
-fi
+mkdir -p app
+for name in simulator firmware; do
+  gh run download "$run" -n "$name" -D "$work/app" 2>/dev/null || echo "no $name"
+done
+cp "$work"/app/* app/ || echo "Close the simulator, then run this again"
 # Keep the run when the log is missing, or the result would be lost.
 [ -s "$out/log.txt" ] && gh run delete "$run"
