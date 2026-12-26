@@ -147,6 +147,13 @@ async fn main(_spawner: Spawner) {
             vfp: 2,
         },
     };
+    // SAFETY: sets one bit while only this core runs. ESP-IDF switches on both clocks of the DMA
+    // controller that feeds the display; esp-hal 1.3.0 leaves out the one for the processor side.
+    unsafe {
+        const SOC_CLK_CTRL0: *mut u32 = 0x500e_6014 as *mut u32;
+        const GDMA_CPU_CLK_EN: u32 = 1 << 13;
+        SOC_CLK_CTRL0.write_volatile(SOC_CLK_CTRL0.read_volatile() | GDMA_CPU_CLK_EN);
+    }
     let mut display = bus.dpi(config, &[frame]).expect("display");
     let _light = Output::new(p.GPIO26, Level::High, OutputConfig::default());
 
