@@ -27,6 +27,21 @@ def ask(text, wait=True):
 
 
 print("status", ask("?"))
+main = subprocess.run(["llvm-symbolizer", "-e", sys.argv[2], "0x4008318e"], capture_output=True, text=True).stdout
+print("interrupted at", " < ".join(main.split("\n")[:12]))
+for name, at, count in (
+    ("interrupt status", 0x500D6200, 12), ("map of 24 DMA, 86 DSI bridge", 0x500D6060, 1), ("", 0x500D6158, 1),
+    ("clocks", 0x500E6014, 4), ("resets", 0x500E60C0, 4),
+    ("DMA id, cfg, enable", 0x50081000, 8), ("DMA status", 0x50081030, 4),
+    ("DMA channel", 0x50081100, 12), ("DMA channel status", 0x50081180, 8),
+    ("DSI bridge interrupts", 0x500A0850, 4), ("card interrupts", 0x50083040, 4),
+):
+    raw = ask(f"m{at:x},{count * 4:x}")
+    try:
+        data = bytes.fromhex(raw)
+        print(f"{name:28} {at:#x}", *(f"{int.from_bytes(data[i:i + 4], 'little'):08x}" for i in range(0, len(data), 4)))
+    except ValueError:
+        print(name, hex(at), raw)
 for _ in range(6):
     regs = ask("g")
     word = lambda n: int.from_bytes(bytes.fromhex(regs[n * 8:n * 8 + 8]), "little")  # noqa: E731

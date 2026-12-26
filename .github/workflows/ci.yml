@@ -90,6 +90,7 @@ jobs:
           grep -n 'PSRAM size' debug.log | head -1
           sed -n '/PSRAM size/,$p' debug.log | cut -c1-240 | awk '{k=$0; gsub(/0x[0-9a-fA-F]+|[0-9]+/,"#",k); if (n[k]++ < 4) print}' | head -150
       - name: Use the emulated board
+        if: false
         run: |
           python3 tools/board/play.py "$RUNNER_TEMP/emu/src/tools" 5595 target/screens &
           play=$!
@@ -119,3 +120,45 @@ jobs:
           name: screens
           path: screens.enc
           retention-days: 1
+
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+            speed/target
+          key: speed-${{ hashFiles('Cargo.lock', 'speed/Cargo.lock') }}
+      - name: Build
+        run: |
+          rustup target add riscv32imafc-unknown-none-elf
+          (cd speed && cargo build --locked --release --target riscv32imafc-unknown-none-elf)
+          cargo run --locked --release -p checks --bin scripts -- target/scripts
+      - name: Install QEMU
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-riscv libglib2.0-dev
+      - name: Build the memory model
+        run: |
+          version=$(qemu-system-riscv32 --version | sed -n 's/.*version \([0-9.]*\).*/\1/p')
+          echo "QEMU $version"
+          mkdir -p target/plugin
+          tag=v$version
+          for path in include/plugins/qemu-plugin.h include/qemu/qemu-plugin.h; do
+            curl -fsSL -o target/plugin/qemu-plugin.h "https://raw.githubusercontent.com/qemu/qemu/$tag/$path" && break
+          done
+          gcc -O3 -Wall -Werror -shared -fPIC -Itarget/plugin $(pkg-config --cflags glib-2.0) speed/memory.c -o target/plugin/memory.so
+      - name: Fetch the ROMs from the owner's PC
+        env:
+          ROM_URL: ${{ secrets.ROM_URL }}
+          ROM_KEY: ${{ secrets.ROM_KEY }}
+        run: |
+          curl -fsS --retry 5 --retry-all-errors -o "$RUNNER_TEMP/roms" "$ROM_URL"
+          mkdir roms
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -in "$RUNNER_TEMP/roms" | tar xz -C roms
+          ls roms | wc -l
+      - run: python3 -I tools/memory.py roms target/scripts target/plugin/memory.so

@@ -122,6 +122,13 @@ fn now() -> u64 {
     }
 }
 
+/// Tells the plugin `memory.c` that a measured part begins (0) or ends (1), or that the results of
+/// a section are due (2). Without the plugin it only writes to unused memory.
+fn mark(what: usize) {
+    // SAFETY: nothing else is there.
+    unsafe { (0x81ff_0000 as *mut u32).add(what).write_volatile(0) };
+}
+
 /// Instructions of the last 0.1 and 1 seconds of calculator time.
 struct Meter {
     recent: [u64; 63],
@@ -147,6 +154,7 @@ impl Meter {
     }
 
     fn add(&mut self, cost: u64) {
+        mark(1);
         self.recent[self.at] = cost;
         self.at = (self.at + 1) % 63;
         self.ticks += 1;
@@ -188,6 +196,7 @@ extern "C" fn rust_main() -> ! {
     let mut meter = Meter::new();
     let mut run = |c: &mut Calculator, meter: &mut Meter, millis: u32| {
         for _ in 0..(millis * 1000).div_ceil(TICK) {
+            mark(0);
             let start = now();
             c.run(TICK).unwrap();
             let ran = now();
@@ -212,6 +221,7 @@ extern "C" fn rust_main() -> ! {
             "key" => {
                 let mut number = || f.next().unwrap().parse::<u32>().unwrap();
                 let (code, hold, after) = (number() as u16, number(), number());
+                mark(0);
                 let start = now();
                 c.key(code, true).unwrap();
                 // The ES PLUS models calculate inside the key press.
@@ -221,6 +231,7 @@ extern "C" fn rust_main() -> ! {
                 run(&mut c, &mut meter, after);
             }
             _ => {
+                mark(2);
                 say!(
                     "part {} {} {} {} {} {}",
                     f.next().unwrap(),
