@@ -1,7 +1,7 @@
 # Results
 
 See the [guide](guide.md) for the steps. All of this ran on GitHub's machines on 26 December 2026,
-at commit `22b84fd`. **Nothing has run on a real board yet.**
+at commit `310213f`. **Nothing has run on a real board yet.**
 
 | Step | Result |
 |---|---|
@@ -9,7 +9,7 @@ at commit `22b84fd`. **Nothing has run on a real board yet.**
 | 2. No `f64` in the timing code | Pass. The clock and timers of the TI-84 Plus stay exact over five minutes |
 | 3. `calc-core`, touchscreen layer | Pass. 19 of 19 calculators |
 | 4. Speed | 9 pass, 9 fit without a safe margin, 1 is over the limit during its start |
-| 5. PC simulator | Not started. The tests save pictures of the screen instead |
+| 5. PC simulator | Works. The owner has yet to use it for a day. See below |
 | 6. One command | `tools/ci.sh` |
 | Firmware | Builds. Never run |
 
@@ -19,6 +19,27 @@ Each calculator is opened from the menu with a simulated finger. It must calcula
 an error for a division by zero, keep its memory after closing, fall back to the older save when
 the newer one is cut in half, and survive every key. The TI-84 Plus, TI-89 Titanium and HP 48GX
 also draw a parabola. The tests that came with the emulators pass for these models too.
+
+## Simulator
+
+`app/simulator.exe` was tried on the owner's Windows PC: `7 x 8` on the fx-991EX, a parabola on the
+TI-84 Plus, and the fx-991EX still showed its answer after closing and opening it.
+
+- **Memory:** all 19 were opened and closed 100 times within 26 MiB, and round 100 kept no more
+  memory than round 10. The limit is a test (`checks/tests/memory.rs`), not part of the simulator.
+- **Quick taps:** a tap shorter than 100 ms was lost on the TI-30X Prio. Now a key stays
+  down for at least 100 ms, on the board too. All 19 are tested with taps of one frame.
+- **Key width:** the guide asks for 7 mm. 13 calculators meet it. A finger may also miss a key by
+  2.4 mm and still press the nearest one.
+
+| Calculator | Keys under 7 mm | Narrowest |
+|---|---:|---:|
+| fx-991CW | 28 of 48 | 6.3 mm |
+| fx-810DE CW | 28 of 48 | 5.9 mm |
+| fx-991EX / 570EX | 8 of 50 | 6.1 mm |
+| fx-991DE X | 2 of 50 | 6.1 mm |
+| fx-991ES PLUS / 570ES PLUS | 6 of 50 | 5.6 mm |
+| fx-300ES PLUS | 6 of 50 | 5.6 mm |
 
 ## Speed
 
