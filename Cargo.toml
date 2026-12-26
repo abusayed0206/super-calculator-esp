@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = ["calc-core", "ui", "checks", "crates/*"]
+
+# Emulated calculators run millions of instructions per second.
+[profile.dev]
+opt-level = 3

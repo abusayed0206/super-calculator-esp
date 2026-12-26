@@ -1,0 +1,17 @@
+[package]
+name = "calc-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ex-machine = { path = "../crates/ex-machine" }
+ex-panel = { path = "../crates/ex-panel" }
+plus-machine = { path = "../crates/plus" }
+saturn-machine = { path = "../crates/saturn" }
+state = { path = "../crates/state" }
+ti-68k-machine = { path = "../crates/ti-68k" }
+ti-z80-machine = { path = "../crates/ti-z80" }
+vintage-machine = { path = "../crates/vintage" }
+
+[lints.rust]
+unsafe_code = "forbid"

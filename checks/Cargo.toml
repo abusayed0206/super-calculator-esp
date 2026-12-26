@@ -1,0 +1,10 @@
+[package]
+name = "checks"
+version = "0.1.0"
+edition = "2021"
+description = "PC tests of the handheld with real ROMs, and the converter for skins"
+
+[dependencies]
+calc-core = { path = "../calc-core" }
+ui = { path = "../ui" }
+image = { version = "0.25", default-features = false, features = ["png"] }

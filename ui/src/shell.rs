@@ -1,0 +1,217 @@
+//! The device: a menu of calculators, and one open calculator.
+
+use crate::draw::{Canvas, Skin};
+use crate::layout::{Layout, Rect, BAR, HEIGHT, WIDTH};
+use alloc::{format, string::String, vec::Vec};
+use calc_core::{rgb565, Calculator, Model, Picture, MODELS};
+
+const NIGHT: u16 = rgb565([18, 20, 24]);
+const STRIPE: u16 = rgb565([30, 34, 40]);
+const LIGHT: u16 = rgb565([240, 240, 235]);
+const ACCENT: u16 = rgb565([255, 196, 0]);
+const ALARM: u16 = rgb565([255, 120, 100]);
+const TOP: Rect = Rect {
+    x: 0,
+    y: 0,
+    w: WIDTH as i32,
+    h: BAR as i32,
+};
+const ROW: i32 = ((HEIGHT - BAR) / MODELS.len()) as i32;
+
+/// The memory card, or a folder on the PC.
+pub trait Storage {
+    fn guest(&mut self, id: &str) -> Result<Vec<u8>, String>;
+    fn skin(&mut self, id: &str) -> Result<Skin, String>;
+    fn load(&mut self, id: &str) -> Option<Vec<u8>>;
+    fn save(&mut self, id: &str, data: &[u8]) -> Result<(), String>;
+}
+
+struct Open {
+    calculator: Calculator,
+    layout: Layout,
+    skin: Skin,
+    shown: Picture,
+    /// Index of the key under the finger.
+    held: Option<usize>,
+}
+
+pub struct Shell<S> {
+    pub storage: S,
+    open: Option<Open>,
+    message: String,
+    touching: bool,
+    /// The whole screen must be drawn again.
+    stale: bool,
+}
+
+impl<S: Storage> Shell<S> {
+    pub fn new(storage: S) -> Self {
+        Self {
+            storage,
+            open: None,
+            message: String::new(),
+            touching: false,
+            stale: true,
+        }
+    }
+
+    pub fn calculator(&mut self) -> Option<&mut Calculator> {
+        self.open.as_mut().map(|o| &mut o.calculator)
+    }
+
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// Where the menu shows a calculator.
+    pub fn row(index: usize) -> Rect {
+        Rect {
+            x: 0,
+            y: BAR as i32 + index as i32 * ROW,
+            w: WIDTH as i32,
+            h: ROW,
+        }
+    }
+
+    pub fn open(&mut self, model: &'static Model) -> Result<(), String> {
+        self.close();
+        let guest = self.storage.guest(model.id)?;
+        let skin = self.storage.skin(model.id)?;
+        let layout = Layout::new(model);
+        if (skin.w as i32, skin.h as i32) != (layout.skin.w, layout.skin.h)
+            || skin.px.len() != skin.w * skin.h
+        {
+            return Err(format!("{}: the skin has the wrong size", model.name));
+        }
+        let mut calculator = Calculator::open(model.id, &guest)?;
+        if let Some(saved) = self.storage.load(model.id) {
+            if let Err(e) = calculator.load(&saved) {
+                // A save of an older version must not keep the calculator from starting.
+                self.message = format!("Memory not restored: {e}");
+                calculator = Calculator::open(model.id, &guest)?;
+            }
+        }
+        self.open = Some(Open {
+            calculator,
+            layout,
+            skin,
+            shown: Picture::default(),
+            held: None,
+        });
+        self.stale = true;
+        Ok(())
+    }
+
+    /// Saves the open calculator and returns to the menu.
+    pub fn close(&mut self) {
+        self.message.clear();
+        if let Some(mut open) = self.open.take() {
+            let data = open.calculator.save();
+            if let Err(e) = self.storage.save(open.calculator.model.id, &data) {
+                self.message = format!("Not saved: {e}");
+            }
+            self.stale = true;
+        }
+    }
+
+    /// Takes the finger position, or `None` while nothing touches the screen.
+    pub fn touch(&mut self, at: Option<(i32, i32)>, canvas: &mut Canvas) {
+        let began = at.is_some() && !self.touching;
+        self.touching = at.is_some();
+        if let Some(open) = &mut self.open {
+            let result = match (at, open.held) {
+                (Some((_, y)), _) if began && y < BAR as i32 => {
+                    self.close();
+                    return;
+                }
+                (Some((x, y)), _) if began => match open.layout.hit(x, y) {
+                    Some(index) => {
+                        open.held = Some(index);
+                        let (key, rect) = &open.layout.keys[index];
+                        canvas.press(*rect);
+                        open.calculator.key(key.code, true)
+                    }
+                    None => Ok(()),
+                },
+                (None, Some(index)) => {
+                    open.held = None;
+                    let (key, rect) = &open.layout.keys[index];
+                    canvas.skin(&open.layout, &open.skin, *rect);
+                    // A key can touch the display.
+                    open.shown = Picture::default();
+                    open.calculator.key(key.code, false)
+                }
+                _ => Ok(()),
+            };
+            self.stop_on(result);
+        } else if let Some((_, y)) = at.filter(|_| began) {
+            let index = (y - BAR as i32).div_euclid(ROW);
+            if let Some(model) = usize::try_from(index).ok().and_then(|i| MODELS.get(i)) {
+                let result = self.open(model);
+                self.stop_on(result);
+            }
+        }
+    }
+
+    /// Runs the open calculator for this long, then draws what changed.
+    pub fn tick(&mut self, micros: u32, canvas: &mut Canvas) {
+        if let Some(open) = &mut self.open {
+            let result = open.calculator.run(micros);
+            self.stop_on(result);
+        }
+        if core::mem::take(&mut self.stale) {
+            self.redraw(canvas);
+        }
+        if let Some(open) = &mut self.open {
+            let picture = open.calculator.picture();
+            if picture != open.shown {
+                canvas.picture(&open.layout, &picture);
+                open.shown = picture;
+            }
+        }
+    }
+
+    fn stop_on(&mut self, result: Result<(), String>) {
+        if let Err(e) = result {
+            // A stopped calculator must not overwrite its last good save.
+            self.open = None;
+            self.message = e;
+            self.stale = true;
+        }
+    }
+
+    fn redraw(&mut self, canvas: &mut Canvas) {
+        canvas.px.fill(NIGHT);
+        let title = Rect { x: 20, ..TOP };
+        let warning = Rect {
+            x: 20,
+            y: BAR as i32 - 18,
+            h: 18,
+            ..TOP
+        };
+        if let Some(open) = &mut self.open {
+            canvas.text(title, "< Menu", 2, ACCENT);
+            let name = open.calculator.model.name;
+            let x = WIDTH as i32 - 20 - 10 * name.chars().count() as i32;
+            canvas.text(Rect { x, ..TOP }, name, 1, LIGHT);
+            canvas.skin(&open.layout, &open.skin, open.layout.skin);
+            open.shown = Picture::default();
+            if !self.message.is_empty() {
+                canvas.text(warning, &self.message, 1, ALARM);
+            }
+            return;
+        }
+        if self.message.is_empty() {
+            canvas.text(title, "Super Calculator", 2, ACCENT);
+        } else {
+            canvas.text(title, &self.message, 1, ALARM);
+        }
+        for (i, model) in MODELS.iter().enumerate() {
+            let row = Self::row(i);
+            if i % 2 == 0 {
+                canvas.fill(row, STRIPE);
+            }
+            canvas.text(Rect { x: 20, ..row }, model.name, 2, LIGHT);
+        }
+    }
+}

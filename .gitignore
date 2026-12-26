@@ -1,0 +1,11 @@
+target/
+# Calculator software never belongs in this repository.
+/roms
+/roms/
+/sd/
+*.bin
+*.rom
+*.guest
+*.sav
+*.skin
+.env

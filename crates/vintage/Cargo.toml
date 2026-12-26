@@ -1,0 +1,10 @@
+[package]
+name = "vintage-machine"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+state = { path = "../state" }
+libm = "0.2"
+spin = { version = "0.9.8", default-features = false, features = ["lazy", "once", "spin_mutex"] }
+sha2 = { version = "0.10", default-features = false }

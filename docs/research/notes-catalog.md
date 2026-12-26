@@ -1,0 +1,196 @@
+# Calculators in the app
+
+340 images, 180 distinct maker/name pairs. Source: super-calculator-lite/how-to/images.csv
+
+
+## Casio (115 names)
+
+- fx-991EX — 2 version(s), 0.5 MB: fx-991ex, fx-991ex-hardware
+- fx-570EX — 1 version(s), 0.3 MB: fx-570ex
+- fx-82EX — 2 version(s), 0.5 MB: fx-82ex, fx-82ex-cy230e
+- fx-85EX — 1 version(s), 0.3 MB: fx-85ex
+- fx-350EX — 1 version(s), 0.3 MB: fx-350ex
+- fx-82CN X — 1 version(s), 0.3 MB: fx-82cnx
+- fx-350CN X — 1 version(s), 0.3 MB: fx-350cnx
+- fx-991CN X — 3 version(s), 0.8 MB: fx-991cnx, fx-991cnx-c, fx-991cnx-f
+- fx-580VN X — 2 version(s), 0.5 MB: fx-580vnx, fx-580vnx-desktop
+- fx-92+ Spéciale Collège — 1 version(s), 0.3 MB: fx-92-plus-speciale-college
+- fx-991LA X — 1 version(s), 0.3 MB: fx-991lax
+- fx-82LA X — 1 version(s), 0.3 MB: fx-82lax
+- fx-350LA X — 1 version(s), 0.3 MB: fx-350lax
+- fx-570LA X — 1 version(s), 0.3 MB: fx-570lax
+- fx-82DE X — 1 version(s), 0.3 MB: fx-82dex
+- fx-85DE X — 1 version(s), 0.3 MB: fx-85dex
+- fx-87DE X — 1 version(s), 0.3 MB: fx-87dex
+- fx-92 Spéciale Collège — 1 version(s), 0.3 MB: fx-92-speciale-college
+- fx-92B Spéciale Collège — 1 version(s), 0.3 MB: fx-92b-speciale-college
+- fx-95AR X — 1 version(s), 0.3 MB: fx-95arx
+- fx-570AR X — 1 version(s), 0.3 MB: fx-570arx
+- fx-991AR X — 1 version(s), 0.3 MB: fx-991arx
+- fx-85CE X — 1 version(s), 0.3 MB: fx-85cex
+- fx-350CE X — 1 version(s), 0.3 MB: fx-350cex
+- fx-991RS X — 1 version(s), 0.3 MB: fx-991rsx
+- fx-82SP X — 1 version(s), 0.3 MB: fx-82spx
+- fx-82SP X II — 1 version(s), 0.3 MB: fx-82spx-2
+- fx-85SP X II — 1 version(s), 0.3 MB: fx-85spx-2
+- fx-350SP X — 1 version(s), 0.3 MB: fx-350spx
+- fx-350SP X II — 1 version(s), 0.3 MB: fx-350spx-2
+- fx-570SP X — 1 version(s), 0.3 MB: fx-570spx
+- fx-570SP X II — 1 version(s), 0.3 MB: fx-570spx-2
+- fx-991SP X — 1 version(s), 0.3 MB: fx-991spx
+- fx-991SP X II — 1 version(s), 0.3 MB: fx-991spx-2
+- fx-991CW — 2 version(s), 1.0 MB: fx-991cw, fx-991cw-ey005a
+- fx-991CN CW — 1 version(s), 1.0 MB: fx-991cncw
+- fx-82DE CW — 1 version(s), 0.5 MB: fx-82decw
+- fx-8200 AU — 1 version(s), 0.5 MB: fx-8200au
+- fx-9910CW — 1 version(s), 0.5 MB: fx-9910cw
+- fx-JP700CW — 1 version(s), 0.5 MB: fx-jp700cw
+- fx-880BTG — 1 version(s), 1.0 MB: fx-880btg
+- fx-92B Secondaire — 1 version(s), 1.0 MB: fx-92b-secondaire
+- fx-999CN CW — 1 version(s), 1.0 MB: fx-999cncw
+- fx-810DE CW — 1 version(s), 0.5 MB: fx-810de-cw
+- Graph Light — 1 version(s), 0.5 MB: graph-light
+- fx-570VN PLUS — 2 version(s), 0.3 MB: fx-570vnplus, fx-570vnplus-2
+- fx-82LA PLUS — 1 version(s), 0.1 MB: fx-82la-350la-plus-2
+- fx-350LA PLUS — 1 version(s), 0.1 MB: fx-82la-350la-plus-2
+- fx-570LA PLUS — 1 version(s), 0.1 MB: fx-570la-991la-plus-2
+- fx-991LA PLUS — 1 version(s), 0.1 MB: fx-570la-991la-plus-2
+- fx-87DE PLUS — 1 version(s), 0.1 MB: fx-87deplus-2
+- fx-991ID PLUS — 1 version(s), 0.1 MB: fx-991idplus-2
+- fx-82ZA PLUS II — 1 version(s), 0.1 MB: fx-82zaplus-2
+- fx-991ZA PLUS II — 1 version(s), 0.1 MB: fx-991zaplus-2
+- fx-82AR X — 1 version(s), 0.3 MB: fx-82arx
+- fx-82CE X — 1 version(s), 0.3 MB: fx-82cex
+- fx-83GT X — 1 version(s), 0.3 MB: fx-83gtx
+- fx-85GT X — 1 version(s), 0.3 MB: fx-85gtx
+- fx-97SG X — 1 version(s), 0.3 MB: fx-97sgx
+- fx-991CE X — 1 version(s), 0.3 MB: fx-991cex
+- fx-991DE X — 2 version(s), 0.5 MB: fx-991dex, fx-991dex-cy251f
+- fx-JP700 — 1 version(s), 0.3 MB: fx-jp700
+- fx-JP900 — 1 version(s), 0.3 MB: fx-jp900
+- fx-530AZ — 1 version(s), 0.3 MB: fx-530az
+- fx-5800P — 1 version(s), 0.7 MB: fx-5800p
+- fx-570ES PLUS — 2 version(s), 0.3 MB: fx-570esplus, fx-570es-991esplus-2
+- fx-82ES PLUS A — 1 version(s), 0.1 MB: fx-82esplusa
+- fx-991ES PLUS C — 2 version(s), 0.3 MB: fx-991esplusc, fx-991esplusc-2
+- fx-55 PLUS — 1 version(s), 0.1 MB: fx-55plus
+- fx-82ES PLUS — 2 version(s), 0.3 MB: fx-82esplus, fx-82es-85es-350esplus-2
+- fx-85ES PLUS — 1 version(s), 0.1 MB: fx-82es-85es-350esplus-2
+- fx-350ES PLUS — 1 version(s), 0.1 MB: fx-82es-85es-350esplus-2
+- fx-991ES PLUS — 2 version(s), 0.3 MB: fx-570es-991esplus-2, fx-991esplus
+- fx-300ES PLUS — 1 version(s), 0.1 MB: fx-300esplus-2
+- fx-115ES PLUS — 1 version(s), 0.1 MB: fx-115esplus-2
+- fx-82AU PLUS II — 2 version(s), 0.3 MB: fx-82auplusii, fx-82auplusii-2
+- fx-100AU PLUS — 2 version(s), 0.3 MB: fx-100auplus, fx-100auplus-2
+- fx-82/85/350ES PLUS — 4 version(s), 0.5 MB: fx-82esplus-black-330, fx-82esplus-white-330, fx-82esplus-black-30d, fx-82esplus-white-30d
+- fx-95SG PLUS — 2 version(s), 0.3 MB: fx-95sgplus-330, fx-95sgplus-30d
+- fx-82AU PLUS — 2 version(s), 0.3 MB: fx-82auplus-330, fx-82auplus-30d
+- fx-500VN PLUS — 2 version(s), 0.3 MB: fx-500vnplus-330, fx-500vnplus-30d
+- fx-86DE PLUS — 3 version(s), 0.4 MB: fx-86deplus-330, fx-86deplus, fx-86deplus-30d
+- fx-92 Collège 2D+ — 3 version(s), 0.4 MB: fx-92-2dplus-330, fx-92-2dplus, fx-92-2dplus-30d
+- fx-570ES — 1 version(s), 0.1 MB: fx-570es
+- fx-82ES — 1 version(s), 0.1 MB: fx-82es
+- fx-82DE PLUS — 1 version(s), 0.1 MB: fx-82deplus
+- fx-82ZA PLUS — 1 version(s), 0.1 MB: fx-82zaplus
+- fx-83GT PLUS — 1 version(s), 0.1 MB: fx-83gtplus
+- GRAPH85 — 1 version(s), 1.9 MB: graph85
+- fx-9860G SD — 1 version(s), 2.0 MB: 9860
+- fx-CG100 — 3 version(s), 35.8 MB: fx-cg100-220, fx-cg100-210, fx-cg100-200
+- GRAPH MATH+ — 3 version(s), 35.8 MB: graph-math-plus-220, graph-math-plus-210, graph-math-plus-200
+- fx-1AU GRAPH — 3 version(s), 35.8 MB: fx-1au-graph-220, fx-1au-graph-210, fx-1au-graph-200
+- fx-CG50 — 7 version(s), 83.5 MB: fx-cg50, fx-cg50-370, fx-cg50-360, fx-cg50-350 …
+- GRAPH 90+E — 7 version(s), 83.5 MB: graph90e, graph90e-370, graph90e-360, graph90e-350 …
+- fx-CG50 series — 7 version(s), 83.5 MB: cg-810f-380, cg-810f-370, cg-810f-360, cg-810f-350 …
+- fx-CG10/20 — 10 version(s), 119.3 MB: cg-755a-312, cg-755f-312, cg-755a-311, cg-755f-311 …
+- fx-9860GII SD — 4 version(s), 13.5 MB: fx-9860gii-sd, fx-9860gii-sd-204, fx-9860gii-sd-493a, fx-9860gii-sd-493a-204
+- fx-9860GII — 4 version(s), 13.5 MB: fx-9860gii, fx-9860gii-204, fx-9860gii-495a, fx-9860gii-495a-204
+- fx-9860GIIs — 2 version(s), 6.8 MB: fx-9860giis, fx-9860giis-204
+- fx-9860G AU+ — 2 version(s), 6.8 MB: fx-9860gau-plus, fx-9860gau-plus-204
+- fx-9860G AU — 2 version(s), 6.8 MB: fx-9860gau, fx-9860gau-204
+- fx-9860G — 1 version(s), 2.6 MB: fx-9860g
+- GRAPH 85 SD — 1 version(s), 2.6 MB: graph85-sd
+- GRAPH 75+E — 1 version(s), 2.6 MB: graph75-plus-e
+- GRAPH 75+ — 2 version(s), 6.8 MB: graph75-plus, graph75-plus-204
+- GRAPH 75 — 2 version(s), 6.8 MB: graph75, graph75-204
+- GRAPH 95 — 4 version(s), 13.5 MB: graph95, graph95-204, graph95-493b, graph95-493b-204
+- fx-9860GIII — 15 version(s), 58.0 MB: fx-9860giii, fx-9860giii-837a-371, fx-9860giii-838a-371, fx-9860giii-835a-370 …
+- fx-9750GIII — 1 version(s), 3.9 MB: fx-9750giii
+- GRAPH 35+E II — 2 version(s), 7.7 MB: graph35e2, graph35e2-310
+- fx-92B Collège 2D+ — 1 version(s), 0.1 MB: fx-92b-2dplus-30d
+- fx-CP400 — 1 version(s), 23.1 MB: classpad-02.01.7003.0000
+- ClassPad II — 6 version(s), 138.8 MB: classpad-02.01.7001.0000, classpad-02.01.7002.0000, classpad-02.01.6000.0000, classpad-02.01.5000.0000 …
+- ClassPad 330 PLUS — 2 version(s), 46.9 MB: classpad-3102, classpad-3103
+
+## Texas Instruments (29 names)
+
+- TI-30X Plus MathPrint — 1 version(s), 0.3 MB: ti-30x-plus-mathprint
+- TI-30X Prio MathPrint — 1 version(s), 0.3 MB: ti-30x-prio-mathprint
+- TI-30X Pro MathPrint — 1 version(s), 0.3 MB: ti-30x-pro-mathprint
+- SR-50 — 2 version(s), 0.0 MB: sr-50, sr-50-early
+- SR-50A — 1 version(s), 0.0 MB: sr-50a
+- SR-51 — 1 version(s), 0.0 MB: sr-51
+- SR-51A — 1 version(s), 0.0 MB: sr-51a
+- SR-51-II — 1 version(s), 0.0 MB: sr-51-ii
+- SR-52 — 1 version(s), 0.0 MB: sr-52
+- SR-56 — 1 version(s), 0.0 MB: sr-56
+- TI-42 MBA — 1 version(s), 0.0 MB: ti-42
+- TI-55 — 1 version(s), 0.0 MB: ti-55
+- TI-57 — 1 version(s), 0.0 MB: ti-57
+- TI-58 — 1 version(s), 0.0 MB: ti-58
+- TI-58C — 1 version(s), 0.0 MB: ti-58c
+- TI-59 — 1 version(s), 0.0 MB: ti-59
+- TI Datamath — 1 version(s), 0.0 MB: ti-datamath
+- TI-73 Explorer — 10 version(s), 5.2 MB: ti-73, ti-73-190, ti-73-185, ti-73-180 …
+- TI-83 Plus — 10 version(s), 5.2 MB: ti-83-plus, ti-83-plus-118, ti-83-plus-117, ti-83-plus-116 …
+- TI-83 Plus Silver Edition — 1 version(s), 2.1 MB: ti-83-plus-se
+- TI-84 Evo — 1 version(s), 6.8 MB: ti-84-evo
+- TI-84 Plus — 10 version(s), 10.5 MB: ti-84-plus, ti-84-plus-253mp, ti-84-plus-243, ti-84-plus-241 …
+- TI-84 Plus Silver Edition — 1 version(s), 2.1 MB: ti-84-plus-se
+- TI-85 — 7 version(s), 0.9 MB: ti-85, ti-85-90, ti-85-80, ti-85-60 …
+- TI-86 — 4 version(s), 1.0 MB: ti-86, ti-86-14, ti-86-13, ti-86-12
+- TI-89 — 8 version(s), 16.8 MB: ti-89, ti-89-208, ti-89-205200008, ti-89-205200007 …
+- TI-89 Titanium — 3 version(s), 12.6 MB: ti-89-titanium, ti-89-titanium-301, ti-89-titanium-300
+- TI-92 Plus — 7 version(s), 14.7 MB: ti-92-plus, ti-92-plus-208, ti-92-plus-205200008, ti-92-plus-205200007 …
+- Voyage 200 — 5 version(s), 21.0 MB: ti-voyage-200, ti-voyage-200-301, ti-voyage-200-209, ti-voyage-200-208 …
+
+## HP (35 names)
+
+- HP-35 — 2 version(s), 0.0 MB: hp-35, hp-35-early
+- HP-45 — 2 version(s), 0.0 MB: hp-45, hp-45-early
+- HP-55 — 1 version(s), 0.0 MB: hp-55
+- HP-70 — 1 version(s), 0.0 MB: hp-70
+- HP-80 — 1 version(s), 0.0 MB: hp-80
+- HP-21 — 1 version(s), 0.0 MB: hp-21
+- HP-22 — 1 version(s), 0.0 MB: hp-22
+- HP-25 — 1 version(s), 0.0 MB: hp-25
+- HP-27 — 1 version(s), 0.0 MB: hp-27
+- HP-29C — 1 version(s), 0.0 MB: hp-29c
+- HP-31E — 1 version(s), 0.0 MB: hp-31e
+- HP-32E — 1 version(s), 0.0 MB: hp-32e
+- HP-33E — 1 version(s), 0.0 MB: hp-33e
+- HP-33C — 1 version(s), 0.0 MB: hp-33c
+- HP-34C — 1 version(s), 0.0 MB: hp-34c
+- HP-37E — 1 version(s), 0.0 MB: hp-37e
+- HP-38E — 1 version(s), 0.0 MB: hp-38e
+- HP-38C — 1 version(s), 0.0 MB: hp-38c
+- HP-10C — 1 version(s), 0.0 MB: hp-10c
+- HP-11C — 1 version(s), 0.0 MB: hp-11c
+- HP-12C — 1 version(s), 0.0 MB: hp-12c
+- HP-15C — 1 version(s), 0.0 MB: hp-15c
+- HP-16C — 1 version(s), 0.0 MB: hp-16c
+- HP-41C — 1 version(s), 0.0 MB: hp-41c
+- HP-41CV — 1 version(s), 0.0 MB: hp-41cv
+- HP-41CX — 1 version(s), 0.1 MB: hp-41cx
+- HP 48S — 2 version(s), 0.5 MB: hp-48s, hp-48s-j
+- HP 48SX — 6 version(s), 1.6 MB: hp-48sx, hp-48sx-j, hp-48sx-d, hp-48sx-c …
+- HP 48G — 1 version(s), 0.5 MB: hp-48g
+- HP 48G+ — 1 version(s), 0.5 MB: hp-48g-plus
+- HP 48GX — 5 version(s), 2.6 MB: hp-48gx, hp-48gx-p, hp-48gx-m, hp-48gx-l …
+- HP 38G — 1 version(s), 0.5 MB: hp-38g
+- HP 39G — 1 version(s), 1.0 MB: hp-39g
+- HP 40G — 1 version(s), 1.0 MB: hp-40g
+- HP 49G — 1 version(s), 2.1 MB: hp-49g
+
+## Sinclair (1 names)
+
+- Sinclair Scientific — 1 version(s), 0.0 MB: sinclair-scientific

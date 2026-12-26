@@ -1,0 +1,11 @@
+[package]
+name = "ui"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+calc-core = { path = "../calc-core" }
+embedded-graphics = "0.8.2"
+
+[lints.rust]
+unsafe_code = "forbid"
