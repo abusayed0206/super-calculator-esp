@@ -1,17 +1,12 @@
-//! ROMs and skins from the ROM folder, and saves next to the program, named as on the card.
+//! ROMs and skins from the ROM folder, and saves next to the program.
 
 use calc_core::{saves, Model};
-use std::{fs, path::PathBuf, thread, time::Duration};
+use std::{fs, path::PathBuf};
 use ui::{Skin, Storage};
 
 const SLOTS: [&str; 2] = ["a.sav", "b.sav"];
 
 pub struct Files(pub PathBuf);
-
-/// Waits as long as the memory card needs, at 20 MB per second.
-fn card_time(bytes: usize) {
-    thread::sleep(Duration::from_micros(bytes as u64 / 20));
-}
 
 impl Files {
     fn slots(&self, id: &str) -> [Option<Vec<u8>>; 2] {
@@ -22,15 +17,11 @@ impl Files {
 impl Storage for Files {
     fn guest(&mut self, id: &str) -> Result<Vec<u8>, String> {
         let path = checks::roms().join(id).join("guest.bin");
-        let data = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        card_time(data.len());
-        Ok(data)
+        fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
     }
 
     fn skin(&mut self, id: &str) -> Result<Skin, String> {
-        let skin = checks::skin(Model::find(id).ok_or("unknown model")?)?;
-        card_time(skin.px.len() * 2);
-        Ok(skin)
+        checks::skin(Model::find(id).ok_or("unknown model")?)
     }
 
     fn load(&mut self, id: &str) -> Option<Vec<u8>> {

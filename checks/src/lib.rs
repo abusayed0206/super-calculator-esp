@@ -1,12 +1,18 @@
-//! Runs the handheld on a PC: its files come from a folder and its screen goes to PNG files.
+//! Runs the handheld on a PC: its flash memory is in RAM and its screen goes to PNG files.
 
 pub mod cases;
 pub mod screen;
 
-use calc_core::{rgb565, saves, Model};
+use calc_core::{rgb565, Model};
 use image::{imageops, RgbImage, Rgba, RgbaImage};
-use std::{fs, path::PathBuf};
-use ui::{Layout, Skin, Storage, HEIGHT, WIDTH};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+use ui::{
+    flash::{self, Nor},
+    Flash, Layout, Skin, HEIGHT, WIDTH,
+};
 
 /// The folder with `<id>/guest.bin` and `<id>/face.png`: `SUPERCALC_ROMS`, or `roms` here.
 pub fn roms() -> PathBuf {
@@ -61,36 +67,62 @@ pub fn skin(model: &Model) -> Result<Skin, String> {
     })
 }
 
-/// Saves are kept in memory, in the two slots that the device writes in turn.
-#[derive(Default)]
-pub struct Folder {
-    pub slots: [Option<Vec<u8>>; 2],
+/// The ROM folder nearest to a program: `SUPERCALC_ROMS`, or `roms` or `super-calculator/roms`
+/// next to or above it.
+pub fn find_roms(home: &Path) -> PathBuf {
+    std::env::var_os("SUPERCALC_ROMS")
+        .map(PathBuf::from)
+        .or_else(|| {
+            home.ancestors()
+                .flat_map(|d| [d.join("roms"), d.join("super-calculator/roms")])
+                .find(|d| d.is_dir())
+        })
+        .unwrap_or_else(|| home.join("roms"))
 }
 
-impl Folder {
-    fn plan(&self) -> (Option<usize>, usize, u32) {
-        saves::plan([self.slots[0].as_deref(), self.slots[1].as_deref()])
+/// ID, ROM and skin of a calculator, as `flash::pack` takes them.
+pub fn files(model: &'static Model) -> Result<(&'static str, Vec<u8>, Vec<u8>), String> {
+    let path = roms().join(model.id).join("guest.bin");
+    let guest = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok((model.id, guest, skin(model)?.to_bytes()))
+}
+
+/// The flash memory of the board, in the memory of the PC.
+#[derive(Clone)]
+pub struct Ram {
+    pub bytes: Vec<u8>,
+    /// Bytes that can still be written before the power fails.
+    pub power: usize,
+}
+
+impl Ram {
+    pub fn with(models: &'static [Model]) -> Result<Flash<Self>, String> {
+        let files: Result<Vec<_>, _> = models.iter().map(files).collect();
+        let mut bytes = vec![0xff; flash::END as usize];
+        let pack = flash::pack(&files?)?;
+        bytes[flash::PACK as usize..][..pack.len()].copy_from_slice(&pack);
+        Ok(Flash(Self {
+            bytes,
+            power: usize::MAX,
+        }))
     }
 }
 
-impl Storage for Folder {
-    fn guest(&mut self, id: &str) -> Result<Vec<u8>, String> {
-        let path = roms().join(id).join("guest.bin");
-        fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
+impl Nor for Ram {
+    fn read(&mut self, at: u32, data: &mut [u8]) -> Result<(), String> {
+        data.copy_from_slice(&self.bytes[at as usize..][..data.len()]);
+        Ok(())
     }
 
-    fn skin(&mut self, id: &str) -> Result<Skin, String> {
-        skin(Model::find(id).ok_or("unknown model")?)
+    fn erase(&mut self, at: u32, length: u32) -> Result<(), String> {
+        self.bytes[at as usize..][..length as usize].fill(0xff);
+        Ok(())
     }
 
-    fn load(&mut self, _: &str) -> Option<Vec<u8>> {
-        let file = self.slots[self.plan().0?].as_deref()?;
-        Some(saves::unpack(file)?.1.to_vec())
-    }
-
-    fn save(&mut self, _: &str, data: &[u8]) -> Result<(), String> {
-        let (_, slot, sequence) = self.plan();
-        self.slots[slot] = Some(saves::pack(sequence, data));
+    fn write(&mut self, at: u32, data: &[u8]) -> Result<(), String> {
+        let n = data.len().min(self.power);
+        self.power -= n;
+        self.bytes[at as usize..][..n].copy_from_slice(&data[..n]);
         Ok(())
     }
 }

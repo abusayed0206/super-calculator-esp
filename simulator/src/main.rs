@@ -6,12 +6,7 @@ mod view;
 
 use files::Files;
 use minifb::{MouseButton, MouseMode, ScaleMode, Window, WindowOptions};
-use std::{
-    env, fs,
-    io::Write,
-    path::{Path, PathBuf},
-    time::Instant,
-};
+use std::{env, fs, io::Write, time::Instant};
 use ui::{Canvas, Shell, HEIGHT, WIDTH};
 use view::View;
 
@@ -29,18 +24,6 @@ fn clicked() -> bool {
     unsafe { GetAsyncKeyState(LEFT_BUTTON) & 1 != 0 }
 }
 
-/// `SUPERCALC_ROMS`, or the ROM folder nearest to the program.
-fn find_roms(home: &Path) -> PathBuf {
-    env::var_os("SUPERCALC_ROMS")
-        .map(PathBuf::from)
-        .or_else(|| {
-            home.ancestors()
-                .flat_map(|d| [d.join("roms"), d.join("super-calculator/roms")])
-                .find(|d| d.is_dir())
-        })
-        .unwrap_or_else(|| home.join("roms"))
-}
-
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // SAFETY: takes no arguments. Without it, Windows blurs the window.
     unsafe { SetProcessDPIAware() };
@@ -53,7 +36,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let _ = writeln!(file, "{info}");
         }
     }));
-    env::set_var("SUPERCALC_ROMS", find_roms(&home));
+    env::set_var("SUPERCALC_ROMS", checks::find_roms(&home));
 
     let options = WindowOptions {
         resize: true,

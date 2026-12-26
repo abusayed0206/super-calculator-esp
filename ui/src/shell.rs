@@ -16,6 +16,13 @@ const TOP: Rect = Rect {
     w: WIDTH as i32,
     h: BAR as i32,
 };
+/// The battery level, at the right end of the bar.
+const LEVEL: Rect = Rect {
+    x: WIDTH as i32 - 100,
+    y: 0,
+    w: 100,
+    h: BAR as i32 - 18,
+};
 /// The display is drawn at most this often, about 30 times a second.
 const REDRAW: u32 = 32_000;
 /// A key stays down at least this long, because some calculators miss a quicker tap.
@@ -25,7 +32,33 @@ const HOLD: u32 = 100_000;
 const AUTOSAVE: u32 = 5_000_000;
 const ROW: i32 = ((HEIGHT - BAR) / MODELS.len()) as i32;
 
-/// The memory card, or a folder on the PC.
+/// How full a lithium battery with this voltage is, roughly. None when there is no battery.
+pub fn battery_percent(millivolts: u32) -> Option<u8> {
+    const LEVELS: [(u32, u32); 7] = [
+        (3300, 0),
+        (3500, 10),
+        (3650, 25),
+        (3750, 45),
+        (3850, 60),
+        (4000, 80),
+        (4150, 100),
+    ];
+    if millivolts < 2500 {
+        return None;
+    }
+    let above = LEVELS.iter().position(|(mv, _)| millivolts < *mv);
+    let percent = match above {
+        Some(0) => 0,
+        Some(i) => {
+            let [(low, from), (high, to)] = [LEVELS[i - 1], LEVELS[i]];
+            from + (millivolts - low) * (to - from) / (high - low)
+        }
+        None => 100,
+    };
+    Some(percent as u8)
+}
+
+/// The board's flash memory, or a folder on the PC.
 pub trait Storage {
     fn guest(&mut self, id: &str) -> Result<Vec<u8>, String>;
     fn skin(&mut self, id: &str) -> Result<Skin, String>;
@@ -71,6 +104,10 @@ pub struct Shell<S> {
     touching: bool,
     /// The whole screen must be drawn again.
     stale: bool,
+    /// How full the battery is, when known.
+    battery: Option<u8>,
+    /// The battery level must be drawn again.
+    level_stale: bool,
 }
 
 impl<S: Storage> Shell<S> {
@@ -81,7 +118,59 @@ impl<S: Storage> Shell<S> {
             message: String::new(),
             touching: false,
             stale: true,
+            battery: None,
+            level_stale: false,
         }
+    }
+
+    /// Shows how full the battery is. Small changes wait, so that it does not flicker.
+    pub fn battery(&mut self, percent: Option<u8>) {
+        let same = match (self.battery, percent) {
+            (Some(old), Some(new)) => old.abs_diff(new) < 3,
+            (old, new) => old == new,
+        };
+        if !same {
+            self.battery = percent;
+            self.level_stale = true;
+        }
+    }
+
+    fn draw_battery(&self, canvas: &mut Canvas) {
+        canvas.fill(LEVEL, NIGHT);
+        let Some(percent) = self.battery else {
+            return;
+        };
+        let color = if percent <= 15 { ALARM } else { LIGHT };
+        let text = format!("{percent:>3}%");
+        canvas.text(LEVEL, &text, 1, color);
+        let case = Rect {
+            x: LEVEL.x + 48,
+            y: BAR as i32 / 2 - 9,
+            w: 36,
+            h: 18,
+        };
+        canvas.fill(case, color);
+        let tip = Rect {
+            x: case.x + case.w,
+            y: case.y + 5,
+            w: 4,
+            h: 8,
+        };
+        canvas.fill(tip, color);
+        let inside = Rect {
+            x: case.x + 2,
+            y: case.y + 2,
+            w: case.w - 4,
+            h: case.h - 4,
+        };
+        canvas.fill(inside, NIGHT);
+        let full = Rect {
+            x: inside.x + 1,
+            y: inside.y + 1,
+            w: (inside.w - 2) * i32::from(percent) / 100,
+            h: inside.h - 2,
+        };
+        canvas.fill(full, color);
     }
 
     pub fn calculator(&mut self) -> Option<&mut Calculator> {
@@ -236,6 +325,11 @@ impl<S: Storage> Shell<S> {
         if core::mem::take(&mut self.stale) {
             drew = true;
             self.redraw(canvas);
+            self.level_stale = true;
+        }
+        if core::mem::take(&mut self.level_stale) {
+            drew = true;
+            self.draw_battery(canvas);
         }
         if let Some(open) = &mut self.open {
             for index in core::mem::take(&mut open.raised) {
@@ -282,7 +376,7 @@ impl<S: Storage> Shell<S> {
         if let Some(open) = &mut self.open {
             canvas.text(title, "< Menu", 2, ACCENT);
             let name = open.calculator.model.name;
-            let x = WIDTH as i32 - 20 - 10 * name.chars().count() as i32;
+            let x = LEVEL.x - 10 - 10 * name.chars().count() as i32;
             canvas.text(Rect { x, ..TOP }, name, 1, LIGHT);
             canvas.skin(&open.layout, &open.skin, open.layout.skin);
             (open.shown, open.stamp) = (Picture::default(), None);
@@ -303,5 +397,20 @@ impl<S: Storage> Shell<S> {
             }
             canvas.text(Rect { x: 20, ..row }, model.name, 2, LIGHT);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::battery_percent;
+
+    #[test]
+    fn battery_levels() {
+        for (mv, percent) in [(4200, 100), (4150, 100), (3700, 35), (3500, 10), (3200, 0)] {
+            assert_eq!(battery_percent(mv), Some(percent), "{mv} mV");
+        }
+        assert_eq!(battery_percent(300), None);
+        let all = (2500..4300).map(|mv| battery_percent(mv).unwrap());
+        assert!(all.is_sorted());
     }
 }

@@ -22,7 +22,7 @@ pub struct Skin {
 }
 
 impl Skin {
-    /// The file on the memory card: width, height and pixels, all as little-endian `u16`.
+    /// The skin as a file: width, height and pixels, all as little-endian `u16`.
     pub fn to_bytes(&self) -> Vec<u8> {
         let size = [self.w as u16, self.h as u16];
         let numbers = size.iter().chain(&self.px);

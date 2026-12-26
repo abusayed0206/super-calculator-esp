@@ -6,6 +6,7 @@ edition = "2021"
 [dependencies]
 calc-core = { path = "../calc-core" }
 embedded-graphics = "0.8.2"
+miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-alloc"] }
 
 [lints.rust]
 unsafe_code = "forbid"

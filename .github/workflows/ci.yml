@@ -79,10 +79,18 @@ jobs:
           unzip -q flash.zip && chmod +x espflash
           ./espflash save-image --chip esp32p4 --flash-size 16mb --merge \
             "$GITHUB_WORKSPACE/firmware/target/riscv32imafc-unknown-none-elf/release/firmware" firmware.bin
+          ./espflash write-bin --help | head -20
+          curl -fsSL -o windows.zip https://github.com/esp-rs/espflash/releases/download/v4.7.0/espflash-x86_64-pc-windows-msvc.zip
+          echo "2b10333e4f4f1a26024259b0cc1942ba17f27b3c530621c6111f4c10ac70213e  windows.zip" | sha256sum -c
+          unzip -q -o windows.zip espflash.exe
+          cp "$GITHUB_WORKSPACE/tools/install.cmd" .
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: firmware
-          path: ${{ runner.temp }}/firmware.bin
+          path: |
+            ${{ runner.temp }}/firmware.bin
+            ${{ runner.temp }}/espflash.exe
+            ${{ runner.temp }}/install.cmd
           retention-days: 1
 
   simulator:
@@ -100,7 +108,7 @@ jobs:
           key: simulator-${{ hashFiles('Cargo.lock') }}
       - run: cargo test --locked --release -p simulator
       - run: cargo build --locked --release -p simulator
-      - run: cargo build --locked --release -p checks --bin card
+      - run: cargo build --locked --release -p checks --bin pack
       - run: cargo clippy --locked --release -p simulator --all-targets --no-deps
       # They hold no ROMs and no skins.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -108,7 +116,7 @@ jobs:
           name: simulator
           path: |
             target/release/simulator.exe
-            target/release/card.exe
+            target/release/pack.exe
           retention-days: 1
 
   calculators:
@@ -201,7 +209,7 @@ jobs:
           cargo build --release --config "patch.crates-io.esp-hal.path='$RUNNER_TEMP/esp-hal'"
           "$RUNNER_TEMP/emu/bin/espflash" save-image --chip esp32p4 --flash-size 16mb --merge "$out" "$RUNNER_TEMP/patched.bin"
           cp "$out" "$RUNNER_TEMP/patched.elf"
-      - run: cargo build --release -p checks --bin card
+      - run: cargo build --release -p checks --bin pack
       - name: Fetch the ROMs from the owner's PC
         env:
           ROM_URL: ${{ secrets.ROM_URL }}
@@ -210,30 +218,19 @@ jobs:
           curl -fsS --retry 5 --retry-all-errors -o "$RUNNER_TEMP/roms" "$ROM_URL"
           mkdir roms
           openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -in "$RUNNER_TEMP/roms" | tar xz -C roms
-          SUPERCALC_ROMS=roms target/release/card "$RUNNER_TEMP/card" | wc -l
-      - name: Write the memory card
-        run: |
-          sudo apt-get install -yq --no-install-recommends mtools dosfstools > /dev/null
-          cd "$RUNNER_TEMP"
-          truncate -s 256M card.img
-          echo 'start=2048, type=c' | sfdisk -q card.img
-          mkfs.vfat -F 32 --offset 2048 card.img $((255 * 1024)) > /dev/null
-          mcopy -s -i card.img@@1M card/* ::
+          SUPERCALC_ROMS=roms target/release/pack "$RUNNER_TEMP/patched.bin" "$RUNNER_TEMP/handheld.bin"
       - name: Use the emulated board
         run: |
           python3 tools/board/play.py "$RUNNER_TEMP/emu/src/tools" 5595 target/board &
           play=$!
           sleep 1
           cd "$RUNNER_TEMP"
-          timeout 1500 emu/bin/esp-emu --chip esp32p4 --firmware patched.bin --elf patched.elf \
-            --psram-size 32M --sd card.img --cosim-tcp 127.0.0.1:5595 --log-color never > run.log 2>&1 &
+          timeout 1500 emu/bin/esp-emu --chip esp32p4 --firmware handheld.bin --elf patched.elf \
+            --psram-size 32M --cosim-tcp 127.0.0.1:5595 --log-color never > run.log 2>&1 &
           emu=$!
           code=0; wait $play || code=$?
           kill $emu || true
           cut -c1-300 run.log | grep -vE 'net_user|boot:|esp_image' | head -80
-          saves=$(mdir -/ -b -i card.img@@1M :: | grep -c '\.sav$')
-          echo "$saves saves on the card"
-          [ "$saves" -ge 19 ] || code=1
           exit $code
       # The pictures show the makers' artwork, so only the owner can open them.
       - name: Encrypt the pictures

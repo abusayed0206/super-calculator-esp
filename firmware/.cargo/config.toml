@@ -6,4 +6,6 @@ runner = "espflash flash --monitor"
 rustflags = ["-C", "link-arg=-Tlinkall.x", "-C", "force-frame-pointers"]
 
 [env]
+# Code runs from PSRAM. Otherwise every save would stop it, and with it the display.
+ESP_HAL_CONFIG_CODE_IN_PSRAM = "true"
 ESP_LOG = "info"

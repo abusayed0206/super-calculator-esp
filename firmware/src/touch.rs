@@ -33,7 +33,7 @@ impl Touch {
         }
         let mut point = [0; 5];
         self.last = None;
-        if matches!(status[0] & 15, 1..=5)
+        if (status[0] & 15 != 0)
             && bus
                 .write_read(self.address, &(STATUS + 1).to_be_bytes(), &mut point)
                 .is_ok()

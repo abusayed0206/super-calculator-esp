@@ -5,9 +5,11 @@
 extern crate alloc;
 
 mod draw;
+pub mod flash;
 mod layout;
 mod shell;
 
 pub use draw::{Canvas, Skin};
+pub use flash::Flash;
 pub use layout::{Layout, Rect, BAR, HEIGHT, WIDTH};
-pub use shell::{Shell, Storage};
+pub use shell::{battery_percent, Shell, Storage};

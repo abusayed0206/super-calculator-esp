@@ -9,64 +9,47 @@
 
 extern crate alloc;
 
-mod card;
+mod chip;
 mod panel;
 mod touch;
 
-use alloc::{boxed::Box, format, string::String, vec::Vec};
-use card::{Card, NoCard};
+use alloc::boxed::Box;
+use chip::Chip;
 use core::alloc::Layout;
 use embassy_executor::Spawner;
-use embassy_time::Delay as CardDelay;
 use esp_alloc as _;
 use esp_backtrace as _;
 use esp_hal::{
+    analog::adc::{Adc, AdcCalCurve, AdcConfig, Attenuation},
     clock::{
         ll::{MipiDsiPhyPllRefclkConfig, MipiDsiPhyPllRefclkSclk},
         CpuClock,
     },
     delay::Delay,
+    flash::Flash,
     gpio::{Input, InputConfig, Level, Output, OutputConfig, Pull},
     i2c::master::{Config as I2cConfig, I2c},
     mipi_dsi::{
         dpi::{ColorFormat, DpiClockSource, DpiConfig, FrameTiming},
         Config as DsiConfig, DataLanes, MipiDsi,
     },
+    peripherals::ADC1,
     psram,
-    sdmmc::{Config as SdConfig, SdHostController, SlotConfig},
     time::{Instant, Rate},
     timer::timg::TimerGroup,
     Blocking,
 };
-use sdio::{sd::Card as SdCard, BlockDevice};
 use touch::Touch;
-use ui::{Canvas, Shell, Skin, Storage, HEIGHT, WIDTH};
+use ui::{Canvas, Shell, HEIGHT, WIDTH};
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
 const PIXELS: usize = WIDTH * HEIGHT;
-const CARD_HZ: u32 = 40_000_000;
 /// Address of the chip that powers the panel.
 const PANEL_POWER: u8 = 0x45;
 
-type AnyStorage = Box<dyn Storage>;
-
-/// Lets the shell use whichever storage the start found.
-struct Files(AnyStorage);
-impl Storage for Files {
-    fn guest(&mut self, id: &str) -> Result<Vec<u8>, String> {
-        self.0.guest(id)
-    }
-    fn skin(&mut self, id: &str) -> Result<Skin, String> {
-        self.0.skin(id)
-    }
-    fn load(&mut self, id: &str) -> Option<Vec<u8>> {
-        self.0.load(id)
-    }
-    fn save(&mut self, id: &str, data: &[u8]) -> Result<(), String> {
-        self.0.save(id, data)
-    }
-}
+/// Time between two looks at the battery.
+const BATTERY_MICROS: u64 = 10_000_000;
 
 /// An optional button between a pin and ground.
 struct Button {
@@ -117,6 +100,8 @@ async fn main(_spawner: Spawner) {
     esp_log::init_uart!(p);
     // Small blocks go to the fast internal memory while it lasts.
     esp_alloc::heap_allocator!(size: 128 * 1024);
+    // Allocated before PSRAM is added, so it is in internal memory.
+    let words = Box::new([0; 1024]);
     esp_alloc::psram_allocator!(p.PSRAM, esp_hal::psram, psram::PsramConfig::default());
     let timers = TimerGroup::new(p.TIMG0);
     esp_rtos::start(timers.timer0);
@@ -187,34 +172,31 @@ async fn main(_spawner: Spawner) {
     let mut display = bus.dpi(config, &[frame]).expect("display");
     let mut light = Output::new(p.GPIO26, Level::High, OutputConfig::default());
 
-    // The slot borrows its host for as long as the device runs.
-    let host = SdHostController::new(p.SDHOST, SdConfig::default()).expect("card host");
-    let host: &'static SdHostController = Box::leak(Box::new(host));
-    let slot = host
-        .slot::<0>(SlotConfig::default())
-        .expect("card slot")
-        .with_clk(p.GPIO43)
-        .with_cmd(p.GPIO44)
-        .with_data0(p.GPIO39)
-        .with_data1(p.GPIO40)
-        .with_data2(p.GPIO41)
-        .with_data3(p.GPIO42)
-        .into_async();
-    let card: Result<BlockDevice<SdCard, _, _, 512>, _> =
-        BlockDevice::new_sd_card(slot, CARD_HZ, CardDelay).await;
-    let files: AnyStorage = match card {
-        Ok(card) => Box::new(Card(card)),
-        Err(e) => {
-            log::error!("card: {e:?}");
-            Box::new(NoCard(format!("No memory card: {e:?}")))
-        }
+    let chip = Chip {
+        flash: Flash::new(p.FLASH, Default::default()).expect("flash memory"),
+        words,
+    };
+
+    // Two resistors on the board divide the voltage of the battery by three.
+    let mut converter = AdcConfig::new();
+    let mut battery_pin = converter
+        .enable_pin_with_cal::<_, AdcCalCurve<ADC1>>(p.GPIO20, Attenuation::_11dB)
+        .expect("battery pin");
+    let mut converter = Adc::new(p.ADC1, converter);
+    let mut battery = move || {
+        let sum: u32 = (0..16)
+            .map(|_| u32::from(converter.read_blocking(&mut battery_pin).unwrap_or(0)))
+            .sum();
+        ui::battery_percent(sum * 3 / 16)
     };
 
     let mut touch = Touch::find(&mut i2c);
     if touch.is_none() {
         log::error!("no touch controller");
     }
-    let mut shell = Shell::new(Files(files));
+    let mut shell = Shell::new(ui::Flash(chip));
+    shell.battery(battery());
+    let mut looked = Instant::now();
     let mut menu_button = Button::new(p.GPIO46);
     let mut screen_button = Button::new(p.GPIO47);
     let mut last = Instant::now();
@@ -236,6 +218,10 @@ async fn main(_spawner: Spawner) {
             }
             shine(&mut i2c, &mut light, true);
             last = Instant::now();
+        }
+        if looked.elapsed().as_micros() > BATTERY_MICROS {
+            looked = Instant::now();
+            shell.battery(battery());
         }
         let finger = touch.as_mut().and_then(|t| t.read(&mut i2c));
         let now = Instant::now();

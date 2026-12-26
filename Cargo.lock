@@ -731,6 +731,7 @@ version = "0.1.0"
 dependencies = [
  "calc-core",
  "embedded-graphics",
+ "miniz_oxide 0.9.1",
 ]
 
 [[package]]

@@ -15,8 +15,9 @@ from cosim_tcp.devices.dsi_view import DsiView  # noqa: E402
 from cosim_tcp.picture import png  # noqa: E402
 
 SCL, SDA, POWER, TOUCH = 8, 7, 0x45, 0x5D
-MENU_BUTTON, SCREEN_BUTTON = 46, 47
-# Seconds of the chip's time to wait, then what to do: a tap, a button or the name of a picture.
+MENU_BUTTON, SCREEN_BUTTON, BATTERY = 46, 47, 20
+# Seconds of the chip's time to wait, then what to do: a tap, a button, the name of a
+# picture, a battery voltage behind the two resistors, or a power cut.
 SCRIPT = [
     (4, "1-menu"),
     (0, (300, 216)), (4, "2-fx-991ex"),
@@ -27,11 +28,15 @@ SCRIPT = [
     (0, (60, 28)), (2, (300, 216)), (4, "6-fx-991ex-again"),
     # Screen off and on, then the menu by its button.
     (0, SCREEN_BUTTON), (2, SCREEN_BUTTON), (1, "8-screen-on"), (0, MENU_BUTTON), (1, "9-menu-button"),
+    # The power switch, seven seconds after the last key.
+    (0, (300, 216)), (4, (263, 919)), (0.4, (457, 1000)), (0.4, (167, 919)), (0.4, (553, 1166)),
+    (1.5, "10-8x7"), (7, "power cut"), (5, "11-started-again"), (0, (300, 216)), (4, "12-8x7-again"),
+    (0, (60, 28)),
 ]
-# Then every calculator once. Closing it saves it on the card.
+# Then every calculator once. Closing it saves it.
 for row in range(19):
     SCRIPT += [(2, (300, 56 + 64 * row + 32)), (5, f"all-{row + 1:02}"), (0, (60, 28))]
-SCRIPT += [(2, "7-menu")]
+SCRIPT += [(2, "7-menu"), (0, {"millivolts": 1130}), (12, "13-battery-low")]
 PRESS = 0.12
 
 
@@ -52,7 +57,7 @@ class Board(DsiView):
         self.shown = {}
 
     def claims(self):
-        return [wire.gpio_claim(1 << MENU_BUTTON | 1 << SCREEN_BUTTON),
+        return [wire.analog_claim(BATTERY), wire.en_claim(), wire.gpio_claim(1 << MENU_BUTTON | 1 << SCREEN_BUTTON),
                 wire.dsi_claim(0), wire.i2c_claim(POWER, SCL, SDA), wire.i2c_claim(TOUCH, SCL, SDA)]
 
     def dsi(self, event):
@@ -81,6 +86,9 @@ class Board(DsiView):
             data = b""
         return True, data.ljust(t.read_len, b"\0")[:t.read_len]
 
+    def start(self, now):
+        self.bus.send(wire.analog_drive(now, BATTERY, 1310))
+
     def tick(self, now):
         now /= 1e9
         if self.due is None:
@@ -91,7 +99,13 @@ class Board(DsiView):
         if self.finger or now < self.due:
             return
         what = self.steps.pop(0)[1]
-        if isinstance(what, str):
+        if what == "power cut":
+            at = self.bus.now
+            self.bus.send(wire.en_drive(at, False))
+            self.bus.send(wire.en_drive(at + 300_000_000, True))
+        elif isinstance(what, dict):
+            self.bus.send(wire.analog_drive(self.bus.now, BATTERY, what["millivolts"]))
+        elif isinstance(what, str):
             shown = self.render()
             print(f"{what}: chip {now:.1f} s, PC {time.monotonic() - self.began:.0f} s, "
                   f"frame {self.frame_no}, {self.polls} touch polls", flush=True)
@@ -119,10 +133,16 @@ class Board(DsiView):
             self.failure = "the emulator stopped early"
         elif self.shown["6-fx-991ex-again"] != self.shown["3-7x8"]:
             self.failure = "the calculator did not come back as it was"
-        elif self.power[4:] != ["9600", "96ff"] or self.shown["8-screen-on"] != self.shown["3-7x8"]:
+        elif self.power[4:6] != ["9600", "96ff"] or self.shown["8-screen-on"] != self.shown["3-7x8"]:
             self.failure = "the screen button does not work"
         elif self.shown["9-menu-button"] != self.shown["1-menu"]:
             self.failure = "the menu button does not work"
+        elif self.shown["11-started-again"] != self.shown["1-menu"]:
+            self.failure = "it did not start again after the power cut"
+        elif self.shown["12-8x7-again"] != self.shown["10-8x7"]:
+            self.failure = "the power cut lost the calculation"
+        elif self.shown["13-battery-low"] == self.shown["7-menu"]:
+            self.failure = "the battery level does not change"
         elif not self.shown["1-menu"] == self.shown["4-menu"] == self.shown["7-menu"]:
             self.failure = "the menu looks different"
         elif len({v for k, v in self.shown.items() if k.startswith("all") or k == "1-menu"}) != 20:

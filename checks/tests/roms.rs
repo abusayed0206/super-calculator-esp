@@ -5,9 +5,9 @@ use calc_core::{Model, MODELS};
 use checks::{
     cases::{self, Kind},
     screen::Screen,
-    snapshot, Folder,
+    snapshot, Ram,
 };
-use ui::{Canvas, Shell, HEIGHT, WIDTH};
+use ui::{Canvas, Flash, Shell, HEIGHT, WIDTH};
 
 type Check = Result<(), String>;
 
@@ -15,7 +15,7 @@ struct Bench {
     id: &'static str,
     kind: Kind,
     keys: Vec<(&'static str, (i32, i32))>,
-    shell: Shell<Folder>,
+    shell: Shell<Flash<Ram>>,
     px: Vec<u16>,
     /// The answer seen for each expected number.
     seen: Vec<(&'static str, Screen)>,
@@ -34,7 +34,7 @@ impl Bench {
                 .iter()
                 .map(|(k, r)| (k.label, r.center()))
                 .collect(),
-            shell: Shell::new(Folder::default()),
+            shell: Shell::new(Ram::with(std::slice::from_ref(model))?),
             px: vec![0; WIDTH * HEIGHT],
             seen: Vec::new(),
             error: None,
@@ -56,7 +56,7 @@ impl Bench {
     /// Picks the calculator from the menu.
     fn enter(&mut self) -> Check {
         let index = MODELS.iter().position(|m| m.id == self.id).unwrap();
-        self.finger(Some(Shell::<Folder>::row(index).center()))?;
+        self.finger(Some(Shell::<Flash<Ram>>::row(index).center()))?;
         self.finger(None)?;
         match self.shell.calculator() {
             Some(_) => Ok(()),
@@ -202,15 +202,13 @@ impl Bench {
         }
         // A write that lost power must leave the older save usable.
         self.enter()?;
-        let old = self.shell.storage.slots.clone();
+        self.shell.storage.0.power = 40;
         self.finger(Some((40, 20)))?;
         self.finger(None)?;
-        let slots = self.shell.storage.slots.iter_mut().zip(&old);
-        let mut written: Vec<_> = slots.filter(|(new, old)| new != old).collect();
-        let [(Some(half), _)] = &mut written[..] else {
-            return Err(format!("closing wrote {} slots", written.len()));
-        };
-        half.truncate(half.len() / 2);
+        if self.shell.storage.0.power != 0 {
+            return Err("closing wrote nothing".into());
+        }
+        self.shell.storage.0.power = usize::MAX;
         self.enter()?;
         // The restored display is drawn from memory by the next run.
         self.run(1.)?;
@@ -239,7 +237,7 @@ impl Bench {
         self.keys("1 2")?;
         self.run(6.)?;
         let before = self.screen();
-        self.shell = Shell::new(std::mem::take(&mut self.shell.storage));
+        self.shell = Shell::new(Flash(self.shell.storage.0.clone()));
         self.enter()?;
         self.run(1.)?;
         let after = self.screen();
@@ -369,6 +367,11 @@ models! {
 #[test]
 fn menu() {
     let mut px = vec![0; WIDTH * HEIGHT];
-    Shell::new(Folder::default()).tick(0, &mut Canvas { px: &mut px });
+    let mut shell = Shell::new(Flash(Ram {
+        bytes: Vec::new(),
+        power: 0,
+    }));
+    shell.battery(Some(80));
+    shell.tick(0, &mut Canvas { px: &mut px });
     snapshot("menu", &px);
 }
