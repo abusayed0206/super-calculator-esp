@@ -26,10 +26,10 @@ The 340 images hold only 294 different files. Removing repeated bytes alone save
 | Keep + optional | 112 | 105 | 156.0 |
 | Drop | 228 | 75 names disappear, each represented by a relative | 824.8 |
 
-- Six graphing families hold 701.4 MB of the 824.8 MB drop: CG50 226.6, ClassPad II 138.8, CG10/20 107.3, CG100 95.4, GII 67.5 and GIII 65.7. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
-- All scientific and vintage cards together take little space. Dropping those is about a shorter list, not about size. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+- Six graphing families hold 701.4 MB of the 824.8 MB drop: CG50 226.6, ClassPad II 138.8, CG10/20 107.3, CG100 95.4, GII 67.5 and GIII 65.7. — measured locally
+- All scientific and vintage cards together take little space. Dropping those is about a shorter list, not about size. — measured locally
 
-**Byte-identical groups (34 groups, SHA-256)** — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+**Byte-identical groups (34 groups, SHA-256)** — measured locally
 
 | Size each | Identical images |
 |---|---|
@@ -56,9 +56,9 @@ The 340 images hold only 294 different files. Removing repeated bytes alone save
 | 24 KB | HP-41C = HP-41CV |
 | 18 KB | TI-58 = TI-59 |
 
-- The fx-570ES and fx-82ES share one image and differ only in face and labels. — [local PLUS notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/plus/README.md)
+- The fx-570ES and fx-82ES share one image and differ only in face and labels. — local PLUS notes
 
-**Nearly identical (same size, bytes in place)** — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+**Nearly identical (same size, bytes in place)** — measured locally
 
 | Pair | Differing bytes | Meaning |
 |---|---:|---|
@@ -75,9 +75,9 @@ The 340 images hold only 294 different files. Removing repeated bytes alone save
 | TI-85 4.0 / 5.0 | 3.4% | |
 | HP-35 / HP-35 early | 4.4% | A real bug fix |
 
-- Byte difference misleads for shifted code. Boards 810A and 810F of fx-CG50 3.80 differ in 44% of bytes in place but share 96% of their content. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
-- TI-83 Plus and TI-83 Plus SE (both 1.19) share about 100% of content, as do TI-84 Plus and TI-84 Plus SE (both 2.55MP). — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
-- Two pairs that look like duplicates are not: the three TI-30X MathPrint models share only 31 to 38%, and HP-38E and HP-38C only 14%. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+- Byte difference misleads for shifted code. Boards 810A and 810F of fx-CG50 3.80 differ in 44% of bytes in place but share 96% of their content. — measured locally
+- TI-83 Plus and TI-83 Plus SE (both 1.19) share about 100% of content, as do TI-84 Plus and TI-84 Plus SE (both 2.55MP). — measured locally
+- Two pairs that look like duplicates are not: the three TI-30X MathPrint models share only 31 to 38%, and HP-38E and HP-38C only 14%. — measured locally
 
 **All 70 families**
 
@@ -173,7 +173,7 @@ The number in brackets is the image count. "Keep" plus "optional" plus "drop" li
 Within one market, 570/991 are one firmware and 82/85/350 are another; only the power source and label change. Across markets the firmware does differ in language and in a few functions. The ones with unique functions are SP X II, JP900, CE X, 92+ Spéciale Collège, 880BTG and 999CN CW.
 
 ### Cited Findings
-- All regional ClassWiz X images share only about 50 to 62% of content with fx-991EX or with each other, except the identical twins, 991LA X / 570LA X (98%), 82LA X / 85CE X (72%) and 991CN X C / F (79%). — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+- All regional ClassWiz X images share only about 50 to 62% of content with fx-991EX or with each other, except the identical twins, 991LA X / 570LA X (98%), 82LA X / 85CE X (72%) and 991CN X C / F (79%). — measured locally
 - EX and DE X models have no multilingual messages. Other markets do. — [Wikipedia, V.P.A.M. calculators](https://en.wikipedia.org/wiki/Casio_V.P.A.M._calculators)
 - QR code export is missing on CN X, 580VN X and 530AZ. The spreadsheet is missing on CN X and 580VN X. — [Wikipedia, V.P.A.M. calculators](https://en.wikipedia.org/wiki/Casio_V.P.A.M._calculators)
 - The periodic table exists only on fx-JP900, fx-991CE X and fx-991RS X in the X series, and on fx-JP900CW and fx-880BTG in the CW series. — [Wikipedia, V.P.A.M. calculators](https://en.wikipedia.org/wiki/Casio_V.P.A.M._calculators)
@@ -182,14 +182,14 @@ Within one market, 570/991 are one firmware and 82/85/350 are another; only the 
 - Casio lists 274 functions for fx-82EX and 350EX and 552 for fx-570EX and 991EX (search summary). — [Casio comparison page](https://edu.casio.com/products/cwiz/comparison.html), which returned 404 when opened
 - fx-570SP X II adds Euclidean division, a product function, LCM, GCD, manual fraction simplification and a repeating-decimal bar compared with fx-991EX. Its languages are Spanish, Catalan, Basque and Portuguese. It has the same modes, including the spreadsheet. — [Eddie's Math and Calculator Blog](https://edspi31415.blogspot.com/2025/06/spotlight-casio-fx-570sp-x-ii-iberia.html)
 - One owner reports that the SOLVE function of fx-991EX accepts derivatives and that fx-JP900 does not, although JP900 has more functions overall. — [HP Museum forum](https://www.hpmuseum.org/forum/thread-9743.html)
-- fx-JP900 is the high-end ClassWiz for Japan; ROM revisions CY-243 A and F exist. The local image is CY-243F. — [Kobayashi lab ROM list](https://www.oit.ac.jp/rd/labs/kobayashi-lab/~yagshi/calculators/romversion.html), [local ClassWiz notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/classwiz/README.md)
+- fx-JP900 is the high-end ClassWiz for Japan; ROM revisions CY-243 A and F exist. The local image is CY-243F. — [Kobayashi lab ROM list](https://www.oit.ac.jp/rd/labs/kobayashi-lab/~yagshi/calculators/romversion.html), local ClassWiz notes
 - fx-580VN X: a Vietnamese retailer counts 521 functions against 453 for fx-570VN PLUS, with a Vietnamese interface (search summary). — [Hoang Ha Mobile](https://hoanghamobile.com/tin-tuc/may-tinh-580/)
-- The fx-991LA X image has Spanish menu text. — [local 991LA X notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/fx-991lax/README.md)
+- The fx-991LA X image has Spanish menu text. — local 991LA X notes
 - In the CW series, only CN CW keeps multi-statement and variable store characters. CALC was removed from most models except fx-880BTG and the JP CW series. — [Wikipedia, V.P.A.M. calculators](https://en.wikipedia.org/wiki/Casio_V.P.A.M._calculators)
 - A second CW edition (2025 and 2026: 9910CW 2nd edition, CW+, CW II, CW Plus) brings back several functions that the first CW removed. — [Wikipedia, V.P.A.M. calculators](https://en.wikipedia.org/wiki/Casio_V.P.A.M._calculators)
 - ES PLUS regional names: 82ES PLUS A is the Chinese model with simplified Chinese messages; 991ES PLUS C is the Canadian version of 115ES PLUS. — [Wikipedia, V.P.A.M. calculators](https://en.wikipedia.org/wiki/Casio_V.P.A.M._calculators)
-- The ES PLUS 2nd editions of 570/991 and 82/85/350 share 78% and 77% with their Latin American versions. First editions share about 50 to 65% with each other. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
-- The 15 trial-disc cards are 13 distinct images from two ClassPad discs. The A and AW variants contain identical code with black and white artwork. — [local PLUS notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/plus/README.md)
+- The ES PLUS 2nd editions of 570/991 and 82/85/350 share 78% and 77% with their Latin American versions. First editions share about 50 to 65% with each other. — measured locally
+- The 15 trial-disc cards are 13 distinct images from two ClassPad discs. The A and AW variants contain identical code with black and white artwork. — local PLUS notes
 
 ### Inferences
 - If only two ClassWiz X cards are wanted: fx-991EX for familiarity and fx-991SP X II for the larger function set.
@@ -210,8 +210,8 @@ Keep one card per hardware generation with its newest OS. fx-CG50 3.70 and fx-98
 ### Cited Findings
 
 **fx-CG50, GRAPH 90+E, "fx-CG50 series"**
-- GRAPH 90+E is fx-CG50 for France: the images are byte-identical at all seven versions. The real units do identify themselves differently ("MODE EXAMEN" under the name). — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms), [Casio IB update page](https://edu.casio.com/download_service/download/ib/)
-- "fx-CG50 series" is board 810F. Its exact retail identity is unverified. Its 3.80 shares 96% with 810A. — [local colour notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/color/README.md), [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+- GRAPH 90+E is fx-CG50 for France: the images are byte-identical at all seven versions. The real units do identify themselves differently ("MODE EXAMEN" under the name). — measured locally, [Casio IB update page](https://edu.casio.com/download_service/download/ib/)
+- "fx-CG50 series" is board 810F. Its exact retail identity is unverified. Its 3.80 shares 96% with 810A. — local colour notes, measured locally
 - 3.80: official and third-party add-ins can crash with a TLB error on the second add-in started. Owners went back to 3.70. Developers suspected a menu bug in the OS. — [Cemetech](https://www.cemetech.net/forum/viewtopic.php?p=302537), [Planète Casio](https://www.planet-casio.com/Fr/forums/topic17319-1-crashs-des-addins-sur-os-380-fx-cg50-et-graph-90e-documentation.html)
 - Casio describes 3.80 as improved USB communication. — [Casio UK](https://education.casio.co.uk/support/os-files/)
 - The newest release is 3.81, which the collection does not have. — [Casio IB update page](https://edu.casio.com/download_service/download/ib/)
@@ -220,31 +220,31 @@ Keep one card per hardware generation with its newest OS. fx-CG50 3.70 and fx-98
 **fx-CG10/20**
 - Board 755A is fx-CG10 and 755D is fx-CG20. — [WikiPrizm versions](https://prizm.cemetech.net/Versions_and_versioning/)
 - 1.03 fixed a memory corruption bug and SOLVE freezes; 1.04 added automatic parentheses; 2.00 added vectors; 2.02 added exam mode. — [WikiPrizm versions](https://prizm.cemetech.net/Versions_and_versioning/)
-- OS 3.12 shares 93% of its content with fx-CG50 3.20, and 72% with OS 1.02. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+- OS 3.12 shares 93% of its content with fx-CG50 3.20, and 72% with OS 1.02. — measured locally
 
 **fx-CG100, GRAPH MATH+, fx-1AU GRAPH**
-- One OS file serves all three names. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms), [local GRAPH MATH+ notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/graph-math-plus/README.md)
+- One OS file serves all three names. — measured locally, local GRAPH MATH+ notes
 - Casio's manual says screen contents and their arrangement may differ on fx-1AU GRAPH, and its key markings use other colours. A Country setting also changes the screens. — [Casio manual](https://support.casio.com/global/en/calc/manual/fx-CG100_1AUGRAPH_en/JEAWSYqfrlpjrf.html)
 - 2.10 added a linear implicit template, zoom in Modify mode, the discriminant, the E-CON5 app and automatic parentheses. — [Casio UK](https://education.casio.co.uk/support/os-files/os-files-os-files-cg100-os/)
 - 2.20 is the current version. — [Casio IB update page](https://edu.casio.com/download_service/download/ib/)
 
 **fx-9860G, GII and GIII**
-- GII SD, GII, GRAPH 95, GRAPH 75(+) and AU(+) at the same OS and CPU differ in 7 to 9 bytes: the board ID and checksums. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms), [local GII notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/fx-9860gii/README.md)
+- GII SD, GII, GRAPH 95, GRAPH 75(+) and AU(+) at the same OS and CPU differ in 7 to 9 bytes: the board ID and checksums. — measured locally, local GII notes
 - French units are translations of the same machines: GRAPH 85 is fx-9860G, GRAPH 75 and 95 are the GII models, AU PLUS is the Australian GII. — [Wikipedia, 9860 series](https://en.wikipedia.org/wiki/Casio_9860_series)
-- There are two CPU generations. SH-3 boards stop at 2.08, SH-4 boards ("USB POWER GRAPHIC 2") reach 2.09 or 2.11. — [local GII notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/fx-9860gii/README.md), [Casio IB update page](https://edu.casio.com/download_service/download/ib/)
+- There are two CPU generations. SH-3 boards stop at 2.08, SH-4 boards ("USB POWER GRAPHIC 2") reach 2.09 or 2.11. — local GII notes, [Casio IB update page](https://edu.casio.com/download_service/download/ib/)
 - 2.08 deletes the vector function from SH-3 models. On SH-4 models with 2.11, vectors are only disabled in exam mode. — [Casio IB update page](https://edu.casio.com/download_service/download/ib/)
 - A community guide recommends 2.04 for SH-3 models because it has exact calculation, vectors, add-in support and 1.5 MB storage. It lists 2.09 without vectors. — [TI-Planet upgrade guide](https://tiplanet.org/forum/viewtopic.php?p=213041)
 - fx-9860GIIs has no exact calculation, vectors or conversions in that guide. — [TI-Planet upgrade guide](https://tiplanet.org/forum/viewtopic.php?p=213041)
 - GRAPH 75+E has the French exam mode, which leaves programs enabled. The generic mode disables them and expires after 12 hours. — [TI-Planet upgrade guide](https://tiplanet.org/forum/viewtopic.php?p=213041)
-- GIII: one Casio update holds three boards (835A, 837A, 838A). No payload names a model, so which retail unit uses which board is unknown. — [local GIII notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/fx-9860giii/README.md)
-- Three GIII boards at 3.71 share 90 to 91% of content. Board 835A 3.71 shares 93% with 3.70 and 81% with 3.40. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+- GIII: one Casio update holds three boards (835A, 837A, 838A). No payload names a model, so which retail unit uses which board is unknown. — local GIII notes
+- Three GIII boards at 3.71 share 90 to 91% of content. Board 835A 3.71 shares 93% with 3.70 and 81% with 3.40. — measured locally
 - A 2020 talk page lists small differences between 9860GIII and 9750GIII: a "math" input mode, implicit division priority and exam modes (search summary). — [Wikipedia talk page](https://en.wikipedia.org/wiki/Talk:Casio_9860_series)
-- The `graph85` and `9860` cards are guests taken from old PC emulators, not OS updates. SD operation is unknown. — [local mono notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/mono/README.md)
+- The `graph85` and `9860` cards are guests taken from old PC emulators, not OS updates. SD operation is unknown. — local mono notes
 
 **ClassPad**
-- fx-CP400 is the model number of ClassPad II. The app's fx-CP400 card is 2.01.7003 and its ClassPad II cards are older versions of the same OS. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms), [catalog.rs](file:///D:/Github/repos/abusayed0206/super-calculator/app/src/catalog.rs)
+- fx-CP400 is the model number of ClassPad II. The app's fx-CP400 card is 2.01.7003 and its ClassPad II cards are older versions of the same OS. — measured locally, catalog.rs
 - 2.01.7003 is the latest (December 2025), and 2.01.7002 changed the power-off screen to the new logo (search summary). — [Casio Education Australia](https://casioeducation.shriro.com.au/?p=9259), [Eddie's blog](https://edspi31415.blogspot.com/search/label/Casio%20fx-CP400?m=0)
-- All seven versions share 92 to 96% of content. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+- All seven versions share 92 to 96% of content. — measured locally
 
 ### Inferences
 - Because GII images differ only by board ID, one GII SD card can stand for all 23 images except for three cases: OS 2.04, the SH-3 build and the French exam mode.
@@ -270,12 +270,12 @@ Keep the newest version of each model, plus TI-84 Plus 2.43. TI-89 AMS 1.05 is a
 - One informal test: a BASIC loop took almost twice as long on 2.55MP as on the tester's own unit (search summary). A TI-68k developer called 2.53MP a step backwards for bugs against 2.43 (search summary). — [Cemetech](https://cemetech.net/forum/viewtopic.php?p=182203), [ticalc.org survey](https://ticalc.org/community/surveys/341.html)
 - 2.55MP uses a flash page that earlier versions left free, which was expected to break some older programs. — [ticalc.org](https://www.ticalc.org/archives/news/articles/14/147/147111.html)
 - 2.21 behaves and looks almost like the TI-83 Plus. — [WCC teaching page](https://courses.wccnet.edu/~palay/math160/opsys.htm)
-- The 0.01 image starts as "TI-83 Plus Silver Edition 0.01". — [local TI Z80 notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/ti-z80/README.md)
-- 2.53MP and 2.55MP share 46%; 2.43 and 2.55MP share 38%. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+- The 0.01 image starts as "TI-83 Plus Silver Edition 0.01". — local TI Z80 notes
+- 2.53MP and 2.55MP share 46%; 2.43 and 2.55MP share 38%. — measured locally
 
 **TI-83 Plus**
 - 1.13 added Silver Edition support and speed calls for programs; 1.15 added keyboard support (search summary). — [TI developer addendum](https://education.ti.com/html/eguides/discontinued/computer-software/EN/SDK-TI-83-Developer-Guide-Addendum_EN.pdf), [ticalc.org](https://www.ticalc.org/archives/news/articles/4/48/48785.html?p=2)
-- A forum post cites WikiTI for no known differences between 1.16, 1.17 and 1.18 (search summary; the page was behind a bot check). Locally 1.17 and 1.18 differ in 9 bytes, while 1.16 differs from both in 9.9%. — [Omnimaga](https://www.omnimaga.org/other-calculator-discussion-and-news/the-infamous-83-os-1-17), [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+- A forum post cites WikiTI for no known differences between 1.16, 1.17 and 1.18 (search summary; the page was behind a bot check). Locally 1.17 and 1.18 differ in 9 bytes, while 1.16 differs from both in 9.9%. — [Omnimaga](https://www.omnimaga.org/other-calculator-discussion-and-news/the-infamous-83-os-1-17), measured locally
 - The Silver Edition differs in hardware: 1.5 MB archive and a 15 MHz processor against 160 KB and 6 MHz. — [TI-Basic Developer](https://tibasicdev.github.io/thecalcs.html)
 
 **TI-89, TI-92 Plus, Voyage 200** — all from [Ultimate TI FAQ, TI-89](https://www.ocf.berkeley.edu/~pad/faq/ti89.html)
@@ -293,7 +293,7 @@ Keep the newest version of each model, plus TI-84 Plus 2.43. TI-89 AMS 1.05 is a
 - TI-86: 1.3 fixed some bugs of 1.2, and later changes were called minimal (search summary). — [ticalc.org](https://ticalc.org/archives/oldmail/assembly-86/1997_September/msg00386.html), [ticalc.org](https://ticalc.org/archives/oldmail/calc-ti/1998_September/msg00302.html)
 
 **TI-58 and TI-59**
-- Same ROM image. The app separates them by a hardware setting. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms), [vintage crate](file:///D:/Github/repos/abusayed0206/super-calculator/crates/vintage/src/lib.rs)
+- Same ROM image. The app separates them by a hardware setting. — measured locally, vintage crate
 - TI-58 is a TI-59 without card reader and with half the memory. The 58C keeps its program without power (search summary). — [Wikipedia](https://en.wikipedia.org/wiki/TI-59_/_TI-58)
 
 ### Inferences
@@ -314,9 +314,9 @@ Keep the final ROM of each machine, plus the early HP-35 for its famous bug. HP 
 
 **HP-35 and HP-45**
 - The early HP-35 returns 2 for e^(ln 2.02). HP had sold 25,000 units by then and offered replacements; fewer than a quarter came back. — [HP Museum](https://www.hpmuseum.org/hp35.htm)
-- The app's early image shows exactly this fault and the later one gives 2.02. — [local vintage notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/vintage/README.md)
+- The app's early image shows exactly this fault and the later one gives 2.02. — local vintage notes
 - Both HP-45 versions went into production, according to the author of the Nonpareil simulator. One known version gives the negative result for STO minus and the reciprocal for STO divide. The cause is one word, ROM 4 word 146. — [HP Museum forum](https://www.hpmuseum.org/forum/thread-19853.html)
-- The two local HP-45 images differ in one byte at 0x924, which is ROM 4 word 146. The early one branches to word 142 (the faulty path) and the later one to word 143. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+- The two local HP-45 images differ in one byte at 0x924, which is ROM 4 word 146. The early one branches to word 142 (the faulty path) and the later one to word 143. — measured locally
 
 **HP 48S/SX** — [HP48 FAQ section 3](https://www.hpcalc.org/hp48/docs/faq/48faq-3.html)
 - The S lacks only the SX card slots. ROM A can clear memory and rounds in DEFINE. A to C invert matrices of 8x8 or larger wrongly. A to D have complex-number and archive bugs.
@@ -328,9 +328,9 @@ Keep the final ROM of each machine, plus the early HP-35 for its famous bug. HP 
 - Programs that use system calls written for S/SX often fail on G/GX, so both generations deserve a card.
 
 **Others**
-- 39G and 40G share one ROM, which tells them apart by the infrared input. Only the 40G offers the CAS key. — [local HP notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/saturn/README.md)
-- 48S and 48SX behave the same in the emulator, as do 48G+ and 48GX, because cards are not emulated. — [local HP notes](file:///D:/Github/repos/abusayed0206/calcrev/calculators/saturn/README.md)
-- 33E and 33C share 95% of content. — [measured locally](file:///D:/Github/repos/abusayed0206/super-calculator/roms)
+- 39G and 40G share one ROM, which tells them apart by the infrared input. Only the 40G offers the CAS key. — local HP notes
+- 48S and 48SX behave the same in the emulator, as do 48G+ and 48GX, because cards are not emulated. — local HP notes
+- 33E and 33C share 95% of content. — measured locally
 
 ### Inferences
 - HP-35 early is the only HP revision with wide historical interest. HP-45 early is a curiosity at 8 KB; it is in the drop list only to shorten the menu.

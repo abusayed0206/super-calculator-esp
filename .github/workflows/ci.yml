@@ -1,24 +1,22 @@
 name: CI
 
-on:
-  push:
-    paths-ignore: ["docs/**", "**/*.md"]
-  workflow_dispatch:
+# Started by tools/ci.sh, which also sends the ROMs and deletes the run afterwards.
+on: workflow_dispatch
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
 
 env:
-  CARGO_TERM_COLOR: always
+  CARGO_TERM_COLOR: never
   CARGO_INCREMENTAL: 0
   RUSTFLAGS: -D warnings
 
 jobs:
-  checks:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -29,16 +27,59 @@ jobs:
         run: |
           found=$(git ls-files | grep -iE '\.(bin|rom|guest|sav|skin|8xu|89u)$|^roms/' || true)
           if [ -n "$found" ]; then echo "Not allowed: $found"; exit 1; fi
-      - run: rustup target add riscv32imafc-unknown-none-elf
-      - run: cargo fmt --all --check
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
             target
-          key: ci-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: build-${{ hashFiles('Cargo.lock') }}
+      - run: cargo fmt --all --check
       - name: Build for the ESP32-P4
-        run: cargo build --locked --release --target riscv32imafc-unknown-none-elf -p ui
-      - run: cargo clippy --locked --workspace --all-targets
-      # The calculator tests need ROMs, which this repository does not hold.
-      - run: cargo test --locked -p state -p ex-panel -p calc-core -p ui -p checks
+        run: |
+          rustup target add riscv32imafc-unknown-none-elf
+          cargo build --locked --release --target riscv32imafc-unknown-none-elf -p ui
+      - if: always()
+        run: cargo clippy --locked --workspace --all-targets
+      - if: always()
+        run: cargo test --locked -p state -p ex-panel -p calc-core -p ui -p checks
+
+  calculators:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: calculators-${{ hashFiles('Cargo.lock') }}
+      # First, so that a compiler error does not cost the transfer.
+      - run: cargo test --locked --release -p checks --no-run
+      - name: Fetch the ROMs from the owner's PC
+        env:
+          ROM_URL: ${{ secrets.ROM_URL }}
+          ROM_KEY: ${{ secrets.ROM_KEY }}
+        run: |
+          curl -fsS --retry 5 --retry-all-errors -o "$RUNNER_TEMP/roms" "$ROM_URL"
+          mkdir roms
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -in "$RUNNER_TEMP/roms" | tar xz -C roms
+          ls roms | wc -l
+      - run: cargo test --locked --release -p checks -- --include-ignored
+      # The pictures show the makers' artwork, so only the owner can open them.
+      - name: Encrypt the pictures
+        if: always()
+        env:
+          ROM_KEY: ${{ secrets.ROM_KEY }}
+        run: |
+          rm -rf roms "$RUNNER_TEMP/roms"
+          mkdir -p target/screens
+          tar cz -C target screens | openssl enc -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -out screens.enc
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: screens
+          path: screens.enc
+          retention-days: 1

@@ -4,7 +4,7 @@
 
 ## Clean up without loss before deleting anything
 
-Your collection is less varied than it looks. **The 340 images are only 294 different files** ([measured 26 December 2026](file:///D:/Github/repos/abusayed0206/super-calculator/roms)). The fx-991EX (desktop build) and fx-570EX are the same file. So are fx-CG50 and GRAPH 90+E at all seven versions, and fx-CG100, GRAPH MATH+ and fx-1AU GRAPH at all three. The app code also already puts versions with the same name on one card, so the long list comes mostly from its 180 names.
+Your collection is less varied than it looks. **The 340 images are only 294 different files** (measured 26 December 2026). The fx-991EX (desktop build) and fx-570EX are the same file. So are fx-CG50 and GRAPH 90+E at all seven versions, and fx-CG100, GRAPH MATH+ and fx-1AU GRAPH at all three. The app code also already puts versions with the same name on one card, so the long list comes mostly from its 180 names.
 
 | Step | What happens | ROM data left | What you lose |
 |---|---|---:|---|
@@ -16,7 +16,7 @@ Your collection is less varied than it looks. **The 340 images are only 294 diff
 
 **Do steps 1 and 2 now.** Step 3 is real removal, so keep a backup of those files. Step 4 saves only another 117 MB and costs far more variety. These are raw ROM sizes. I did not measure how much the download shrinks, because the release is compressed and the compiler may already merge equal files.
 
-Keep a separate entry for each name even when two names share a file. An identical image can still need [its own key table](file:///D:/Github/repos/abusayed0206/calcrev/calculators/plus/README.md), and settings differ too: the TI-58 and TI-59 share a ROM but [differ by a hardware setting](file:///D:/Github/repos/abusayed0206/super-calculator/crates/vintage/src/lib.rs).
+Keep a separate entry for each name even when two names share a file. An identical image can still need its own key table, and settings differ too: the TI-58 and TI-59 share a ROM but differ by a hardware setting.
 
 **My list changes the earlier measured totals only slightly.** The family notes had 75 keep, 37 optional and 228 drop. The final split is 53, 60 and 227.
 
