@@ -35,7 +35,7 @@ until [ -s "$work/port" ]; do sleep 0.2; done
 cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:$(tr -d '\r\n' < "$work/port")" 2> "$work/tunnel" &
 pids+=($!)
 for _ in $(seq 60); do
-  url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$work/tunnel" | head -1 || true)
+  url=$(grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' "$work/tunnel" | head -1 || true)
   [ -n "$url" ] && break
   sleep 1
 done
