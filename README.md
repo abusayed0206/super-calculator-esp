@@ -27,6 +27,8 @@ software: the same menus, the same answers and the same quirks.
 - **Touch the real keypad.** Every calculator fills the 720 x 1280 screen with its own keys.
 - **It remembers.** Each calculator saves itself five seconds after the last key, so you can simply
   switch the power off.
+- **Nothing to plug in.** All calculators and saves are in the board's own memory, and the bar shows the
+  battery level.
 - **Written in Rust** without an operating system.
 
 > [!IMPORTANT]
@@ -50,17 +52,14 @@ One version of each. A slash joins two names that differ only in the solar cell.
 
 ## Build one
 
-**[The build guide](docs/build.md)** covers it step by step: what to buy, the power switch, two optional
-buttons, the battery, the memory card and how to put the software on the board.
+**Buy one thing, connect one cable, double-click one file.** You need no memory card, no soldering and
+no case. **[The build guide](docs/build.md)** has every step.
 
-| Part | Price |
-|---|---:|
-| Waveshare ESP32-P4-WIFI6-Touch-LCD-7, 720 x 1280, chip revision 3 | about 90 to 102 € |
-| microSD card, 8 to 32 GB | about 5 to 10 € |
-| Protected LiPo battery, 3.7 V, 3000 mAh or more | about 10 € |
-| Two push buttons | about 5 € |
-
-The board already has a power switch, a battery charger and the card slot.
+1. Buy the **[Waveshare ESP32-P4-WIFI6-Touch-LCD-7](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7-8-10.1.htm?sku=30738)**
+   with battery, SKU 30738, $85.99 plus shipping and tax. It is a finished tablet with battery, charger and
+   power switch.
+2. Connect it to the PC by USB.
+3. Double-click `app\install.cmd`.
 
 ## Simulator
 
@@ -88,7 +87,7 @@ deleted afterwards. It needs `gh`, `cloudflared`, `openssl` and Python. This com
 
 | Folder | Files |
 |---|---|
-| `app/` | `firmware.bin` for the board, `card.exe` for the memory card, `simulator.exe` for Windows |
+| `app/` | `install.cmd` and what it needs for the board, and `simulator.exe` for Windows |
 | `target/ci/` | The log, and pictures of the PC tests and the emulated board |
 
 ## Documents
@@ -106,7 +105,7 @@ deleted afterwards. It needs `gh`, `cloudflared`, `openssl` and Python. This com
 | Path | Contents |
 |---|---|
 | `calc-core/` | One interface over all emulators, the model list and the save format |
-| `ui/` | Menu, skins, display and touch. The firmware and the PC tests share it |
+| `ui/` | Menu, skins, display, touch and storage. The firmware and the PC tests share it |
 | `checks/` | PC tests with real ROMs, and the conversion of skins |
 | `simulator/` | The handheld in a Windows window, with the mouse as the finger |
 | `firmware/` | The program for the board. It runs in an emulator, but never ran on a real board |

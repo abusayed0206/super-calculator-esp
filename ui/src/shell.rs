@@ -21,7 +21,7 @@ const LEVEL: Rect = Rect {
     x: WIDTH as i32 - 100,
     y: 0,
     w: 100,
-    h: BAR as i32 - 18,
+    h: BAR as i32,
 };
 /// The display is drawn at most this often, about 30 times a second.
 const REDRAW: u32 = 32_000;

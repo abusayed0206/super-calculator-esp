@@ -3,7 +3,7 @@
 Research and tests of 26 December 2026.
 
 **Yes for behaviour, no for exact speed.** Espressif's own emulator runs our firmware from the
-chip's start-up code to a saved calculation on the memory card. No tool found reproduces the exact
+chip's start-up code to a saved calculation. No tool found reproduces the exact
 timing of the ESP32-P4, so speed remains an estimate until a real board runs this.
 
 ## The tools
@@ -20,10 +20,10 @@ timing of the ESP32-P4, so speed remains an estimate until a real board runs thi
 ## What was tested
 
 `tools/board/` places the parts of the Waveshare board around esp-emu: the panel, its power chip,
-the GT911 touch chip and a FAT32 memory card. A script then taps the screen.
+a touch chip, the battery and the buttons. A script then taps the screen and cuts the power.
 
 The firmware starts through the real ROM and bootloader, finds 32 MB PSRAM, sends the 202 panel
-commands, draws at 720 x 1280, follows the taps, and reads and writes the card. This covers code
+commands, draws at 720 x 1280, follows the taps, and reads and writes its flash memory. This covers code
 that no earlier test ran: everything in `firmware/`.
 
 ### Two changes for the emulator
@@ -65,4 +65,3 @@ board. Results are in [results.md](results.md).
 - whether PSRAM is stable at 250 MHz
 - how touch feels, and whether the touch chip reports as expected
 - power use, heat, battery and sudden loss of power
-- memory cards of different makers

@@ -111,10 +111,11 @@ depends on it the most.
 
 ## Emulated board
 
-The firmware ran for three minutes of chip time in Espressif's emulator. It opened, drew and saved
-all 19 calculators, and the fx-991EX came back with exactly the same picture. The optional menu and
-screen buttons work there too. Two parts of esp-hal
-had to be changed for the emulator: see [simulation.md](simulation.md).
+The firmware ran for more than three minutes of chip time in Espressif's emulator. It opened, drew and saved
+all 19 calculators from the emulated flash memory. After cutting the power seven seconds after the last
+key, it started again and the fx-991EX showed exactly the same picture. The battery level and the optional
+menu and screen buttons work there too. Two parts of esp-hal had to be changed for the emulator: see
+[simulation.md](simulation.md).
 
 ## Decisions that differ from the guide
 
@@ -122,6 +123,8 @@ had to be changed for the emulator: see [simulation.md](simulation.md).
 - Three models changed after the [research](research/which-calculators-to-keep.md):
   fx-82DE CW to fx-810DE CW, TI-30X Pro to TI-30X Prio, and SR-50A to fx-300ES PLUS.
 - QEMU counts the instructions instead of Unicorn.
+- No memory card. ROMs, skins and saves are compressed in the flash memory of the board. The code runs from
+  PSRAM, so that saving does not stop the display.
 - The owner allowed ROMs on GitHub's test machines. They travel encrypted and are deleted there.
 
 ## Known gaps
@@ -129,4 +132,4 @@ had to be changed for the emulator: see [simulation.md](simulation.md).
 - The skin of the TI-30X Prio says "TI-30X Plus".
 - Real sleep and brightness are not written. The screen button only turns the light off.
 - The firmware uses one of the two cores.
-- The battery level is not shown, although the board can measure it on `GPIO20`.
+- The battery level is an estimate from the voltage, and does not show whether it charges.
