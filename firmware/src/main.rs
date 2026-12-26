@@ -150,9 +150,12 @@ async fn main(_spawner: Spawner) {
     let mut display = bus.dpi(config, &[frame]).expect("display");
     let _light = Output::new(p.GPIO26, Level::High, OutputConfig::default());
 
+    // The slot borrows its host for as long as the device runs.
     let host = SdHostController::new(p.SDHOST, SdConfig::default()).expect("card host");
+    let host: &'static SdHostController = Box::leak(Box::new(host));
     let slot = host
-        .slot(p.SDMMC_SLOT0, SlotConfig::default())
+        .slot::<0>(SlotConfig::default())
+        .expect("card slot")
         .with_clk(p.GPIO43)
         .with_cmd(p.GPIO44)
         .with_data0(p.GPIO39)

@@ -39,7 +39,10 @@ jobs:
           rustup target add riscv32imafc-unknown-none-elf
           cargo build --locked --release --target riscv32imafc-unknown-none-elf -p ui
       - if: always()
-        run: cargo clippy --locked --workspace --all-targets
+        run: |
+          cargo clippy --locked --workspace
+          # The emulators keep their original tests, whatever their style.
+          cargo clippy --locked -p calc-core -p ui -p checks --all-targets --no-deps
       - if: always()
         run: cargo test --locked -p state -p ex-panel -p calc-core -p ui -p checks
 
@@ -140,7 +143,7 @@ jobs:
           (cd speed && cargo build --locked --release --target riscv32imafc-unknown-none-elf)
           cargo run --locked --release -p checks --bin scripts -- target/scripts
       - name: Install QEMU
-        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-misc
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-riscv
       - name: Fetch the ROMs from the owner's PC
         env:
           ROM_URL: ${{ secrets.ROM_URL }}
