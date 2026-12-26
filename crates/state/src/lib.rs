@@ -8,6 +8,7 @@
 
 extern crate alloc;
 #[cfg(test)]
+#[allow(unused_imports)]
 #[macro_use]
 extern crate std;
 
@@ -339,7 +340,12 @@ macro_rules! state {
 mod tests {
     use super::*;
     #[allow(unused_imports)]
-    use std::prelude::v1::*;
+    use std::{
+        borrow::ToOwned,
+        boxed::Box,
+        string::{String, ToString},
+        vec::Vec,
+    };
 
     #[derive(Clone, Copy, PartialEq, Debug)]
     enum Mode {

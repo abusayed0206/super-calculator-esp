@@ -2,6 +2,7 @@
 
 extern crate alloc;
 #[cfg(test)]
+#[allow(unused_imports)]
 #[macro_use]
 extern crate std;
 
@@ -1487,7 +1488,12 @@ state::state!(Machine {
 mod tests {
     use super::*;
     #[allow(unused_imports)]
-    use std::prelude::v1::*;
+    use std::{
+        borrow::ToOwned,
+        boxed::Box,
+        string::{String, ToString},
+        vec::Vec,
+    };
     use std::{collections::HashMap, fs, path::PathBuf};
 
     const KEY_WAIT_LIMIT: usize = 20_000_000;

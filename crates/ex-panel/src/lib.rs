@@ -16,6 +16,7 @@
 
 extern crate alloc;
 #[cfg(test)]
+#[allow(unused_imports)]
 #[macro_use]
 extern crate std;
 
@@ -307,7 +308,12 @@ pub const KEYS: &[Key] = &[
 mod tests {
     use super::*;
     #[allow(unused_imports)]
-    use std::prelude::v1::*;
+    use std::{
+        borrow::ToOwned,
+        boxed::Box,
+        string::{String, ToString},
+        vec::Vec,
+    };
 
     fn by_label(label: &str) -> &Key {
         KEYS.iter().find(|k| k.label == label).expect(label)

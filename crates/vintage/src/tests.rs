@@ -1,7 +1,12 @@
 use super::*;
 use std::path::PathBuf;
 #[allow(unused_imports)]
-use std::prelude::v1::*;
+use std::{
+    borrow::ToOwned,
+    boxed::Box,
+    string::{String, ToString},
+    vec::Vec,
+};
 
 fn guest(id: &str) -> Vec<u8> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../roms/{id}/guest.bin"));

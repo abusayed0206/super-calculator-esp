@@ -249,7 +249,7 @@ impl<'b> Canvas<'b> {
                 let px = if same {
                     first
                 } else {
-                    ((red / 9) << 11 | (green / 9) << 5 | blue / 9) as u16
+                    (((red / 9) << 11) | ((green / 9) << 5) | (blue / 9)) as u16
                 };
                 let (x, y) = if turned {
                     (r.w - 1 - dy as i32, dx as i32)

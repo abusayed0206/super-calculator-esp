@@ -17,6 +17,7 @@ use card::{Card, NoCard};
 use core::alloc::Layout;
 use embassy_executor::Spawner;
 use embassy_time::Delay as CardDelay;
+use esp_alloc as _;
 use esp_backtrace as _;
 use esp_hal::{
     clock::{
@@ -81,7 +82,7 @@ fn power_panel(bus: &mut I2c<Blocking>, delay: &Delay) {
 }
 
 #[esp_hal::main]
-async fn main(_: Spawner) {
+async fn main(_spawner: Spawner) {
     let p = esp_hal::init(esp_hal::Config::default().with_cpu_clock(CpuClock::max()));
     esp_log::init_uart!(p);
     // Small blocks go to the fast internal memory while it lasts.

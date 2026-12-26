@@ -72,7 +72,12 @@ state::state!(Flash {
 mod tests {
     use super::*;
     #[allow(unused_imports)]
-    use std::prelude::v1::*;
+    use std::{
+        borrow::ToOwned,
+        boxed::Box,
+        string::{String, ToString},
+        vec::Vec,
+    };
 
     #[test]
     fn programs_and_erases_through_unlock_sequences() {

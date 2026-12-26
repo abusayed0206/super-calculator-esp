@@ -6,9 +6,8 @@ use std::fmt::Write;
 
 fn slow(id: &str) -> &'static str {
     match id {
-        "fx-991ex" | "fx-991dex-cy251f" | "fx-570es-991esplus-2" => {
-            "Integral sin x ) Right 0 Up 1 ="
-        }
+        "fx-991ex" | "fx-991dex-cy251f" => "Integral sin x ) Right 0 Up 1 =",
+        "fx-570es-991esplus-2" => "Integral sin ALPHA ) ) Right 0 Up 1 =",
         "fx-5800p" | "fx-300esplus-2" => "tan sin 1 ) ) ^ 1 . 7 + ln 2 . 3 ) ^ 0 . 9 =",
         "fx-991cw" | "fx-810de-cw" => "tan sin 1 ) ) ^ 1 . 7 =",
         "ti-30x-prio-mathprint" => "tan 1 ) pow 1 . 7 enter",
@@ -20,6 +19,7 @@ fn slow(id: &str) -> &'static str {
         "hp-49g" => "2 yˣ 5 0 0 ENTER",
         "ti-59" => "7 yˣ 3 . 1 = lnx √x",
         "sinclair-scientific" => "2 + 3 ×",
+        "hp-12c" => "3 0 n 1 i 1 0 0 0 PV PMT",
         "hp-16c" => "DEC 9 9 9 ENTER 7 ÷",
         _ => "9 SIN COS TAN √x",
     }
