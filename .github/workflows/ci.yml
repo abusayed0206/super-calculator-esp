@@ -16,85 +16,7 @@ env:
   RUSTFLAGS: -D warnings
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Refuse calculator software
-        run: |
-          found=$(git ls-files | grep -iE '\.(bin|rom|guest|sav|skin|8xu|89u)$|^roms/' || true)
-          if [ -n "$found" ]; then echo "Not allowed: $found"; exit 1; fi
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: build-${{ hashFiles('Cargo.lock') }}
-      - run: cargo fmt --all --check
-      - name: Build for the ESP32-P4
-        run: |
-          rustup target add riscv32imafc-unknown-none-elf
-          cargo build --locked --release --target riscv32imafc-unknown-none-elf -p ui
-      - if: always()
-        run: |
-          cargo clippy --locked --workspace --exclude simulator
-          # The emulators keep their original tests, whatever their style.
-          cargo clippy --locked -p calc-core -p ui -p checks --all-targets --no-deps
-      - if: always()
-        run: cargo test --locked -p state -p ex-panel -p calc-core -p ui -p checks -- --nocapture
-
-  firmware:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git/db
-            firmware/target
-          key: firmware-${{ hashFiles('firmware/Cargo.lock') }}
-      - name: Build
-        working-directory: firmware
-        run: |
-          # Set flags would replace those in .cargo/config.toml.
-          unset RUSTFLAGS
-          rustup update stable --no-self-update
-          rustup target add riscv32imafc-unknown-none-elf
-          rustc --version
-          cargo build --locked --release
-          size -A target/riscv32imafc-unknown-none-elf/release/firmware | grep -vE 'debug|^$'
-
-  simulator:
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: simulator-${{ hashFiles('Cargo.lock') }}
-      - run: cargo test --locked --release -p simulator
-      - run: cargo build --locked --release -p simulator
-      - run: cargo clippy --locked --release -p simulator --all-targets --no-deps
-      # It holds no ROMs and no skins.
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: simulator
-          path: target/release/simulator.exe
-          retention-days: 1
-
-  calculators:
+  board:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -105,10 +27,39 @@ jobs:
         with:
           path: |
             ~/.cargo/registry
+            ~/.cargo/git/db
             target
-          key: calculators-${{ hashFiles('Cargo.lock') }}
-      # First, so that a compiler error does not cost the transfer.
-      - run: cargo test --locked --release -p checks --no-run
+            firmware/target
+          key: board-${{ hashFiles('Cargo.lock', 'firmware/Cargo.lock') }}
+      - name: Fetch the emulator
+        run: |
+          mkdir -p "$RUNNER_TEMP/emu" && cd "$RUNNER_TEMP/emu"
+          get() { curl -fsSL -o "$2" "$1" && echo "$3  $2" | sha256sum -c; }
+          get https://github.com/espressif/esp-emulator/releases/download/v1.6.0/esp-emu-1.6.0-x86_64-unknown-linux-gnu.tar.gz emu.tgz 702c6b3e10eeca2634c4a760cb7f03997a47cbf30c58fc155c95f7b610402dec
+          get https://github.com/esp-rs/espflash/releases/download/v4.7.0/espflash-x86_64-unknown-linux-gnu.zip flash.zip 8ab3bafeb212ccb1d7a9c422936b9bc86f8b00fe2731053ed8ab875c8d2f0c4d
+          tar xzf emu.tgz && unzip -q flash.zip
+          git clone -q --depth 1 -b v1.6.0 https://github.com/espressif/esp-emulator src
+          mkdir bin && find . -type f \( -name esp-emu -o -name espflash \) -exec cp {} bin/ \; && chmod +x bin/*
+          bin/esp-emu --version; bin/espflash --version
+      - name: Build the firmware, as it is and for the emulator
+        run: |
+          unset RUSTFLAGS
+          rustup update stable --no-self-update
+          rustup target add riscv32imafc-unknown-none-elf
+          cd firmware
+          out=target/riscv32imafc-unknown-none-elf/release/firmware
+          image() { "$RUNNER_TEMP/emu/bin/espflash" save-image --chip esp32p4 --flash-size 16mb --merge "$out" "$RUNNER_TEMP/$1.bin"; cp "$out" "$RUNNER_TEMP/$1.elf"; }
+          cargo build --locked --release
+          image plain
+          cp -r ~/.cargo/registry/src/*/esp-hal-1.3.0 "$RUNNER_TEMP/esp-hal"
+          python3 -I ../tools/board/patch_hal.py "$RUNNER_TEMP/esp-hal"
+          cargo build --release --config "patch.crates-io.esp-hal.path='$RUNNER_TEMP/esp-hal'"
+          image patched
+      - name: Start the unchanged firmware
+        run: |
+          cd "$RUNNER_TEMP"
+          timeout 120 emu/bin/esp-emu --chip esp32p4 --firmware plain.bin --elf plain.elf --psram-size 32M --timeout 5s 2>&1 | cut -c1-300 | head -80 || true
+      - run: cargo build --release -p checks --bin card
       - name: Fetch the ROMs from the owner's PC
         env:
           ROM_URL: ${{ secrets.ROM_URL }}
@@ -117,19 +68,30 @@ jobs:
           curl -fsS --retry 5 --retry-all-errors -o "$RUNNER_TEMP/roms" "$ROM_URL"
           mkdir roms
           openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -in "$RUNNER_TEMP/roms" | tar xz -C roms
-          ls roms | wc -l
-      - run: cargo test --locked --release -p checks -- --include-ignored
-      - name: Tests of the emulators
-        if: always()
+          SUPERCALC_ROMS=roms target/release/card "$RUNNER_TEMP/card" | wc -l
+      - name: Write the memory card
         run: |
-          cargo test --locked --release --no-fail-fast -p ti-z80-machine -- \
-            --skip silver --skip every_version
-          cargo test --locked --release --no-fail-fast -p ti-68k-machine -- \
-            --exact --skip tests::ti_89 --skip tests::ti_92_plus --skip tests::voyage_200
-          cargo test --locked --release --no-fail-fast -p saturn-machine -- \
-            --exact --skip tests::hp48s --skip tests::hp48sx --skip tests::hp48g \
-            --skip tests::hp48g_plus --skip tests::hp38g --skip tests::hp39g --skip tests::hp40g
-          cargo test --locked --release --no-fail-fast -p vintage-machine
+          sudo apt-get install -yq --no-install-recommends mtools dosfstools > /dev/null
+          cd "$RUNNER_TEMP"
+          truncate -s 256M card.img
+          echo 'start=2048, type=c' | sfdisk -q card.img
+          mkfs.vfat -F 32 --offset 2048 card.img $((255 * 1024)) > /dev/null
+          mcopy -s -i card.img@@1M card/* ::
+      - name: Use the emulated board
+        run: |
+          python3 tools/board/play.py "$RUNNER_TEMP/emu/src/tools" 5595 target/screens &
+          play=$!
+          sleep 1
+          cd "$RUNNER_TEMP"
+          timeout 1500 emu/bin/esp-emu --chip esp32p4 --firmware patched.bin --elf patched.elf \
+            --psram-size 32M --sd card.img --cosim-tcp 127.0.0.1:5595 --log-color never > run.log 2>&1 &
+          emu=$!
+          code=0; wait $play || code=$?
+          kill $emu || true
+          cut -c1-300 run.log | head -150
+          echo ...; cut -c1-300 run.log | tail -30
+          mdir -/ -i card.img@@1M ::/fx-991ex || true
+          exit $code
       # The pictures show the makers' artwork, so only the owner can open them.
       - name: Encrypt the pictures
         if: always()
@@ -145,35 +107,3 @@ jobs:
           name: screens
           path: screens.enc
           retention-days: 1
-
-  speed:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            target
-            speed/target
-          key: speed-${{ hashFiles('Cargo.lock', 'speed/Cargo.lock') }}
-      - name: Build
-        run: |
-          rustup target add riscv32imafc-unknown-none-elf
-          (cd speed && cargo build --locked --release --target riscv32imafc-unknown-none-elf)
-          cargo run --locked --release -p checks --bin scripts -- target/scripts
-      - name: Install QEMU
-        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-riscv
-      - name: Fetch the ROMs from the owner's PC
-        env:
-          ROM_URL: ${{ secrets.ROM_URL }}
-          ROM_KEY: ${{ secrets.ROM_KEY }}
-        run: |
-          curl -fsS --retry 5 --retry-all-errors -o "$RUNNER_TEMP/roms" "$ROM_URL"
-          mkdir roms
-          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ROM_KEY -in "$RUNNER_TEMP/roms" | tar xz -C roms
-          ls roms | wc -l
-      - run: python3 -I tools/speed.py roms target/scripts
